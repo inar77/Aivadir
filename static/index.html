@@ -1,26 +1,25 @@
 <!doctype html>
 <html lang="pl">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kierunek · Mapa zadań</title>
+<meta name="description" content="Sprawdź, jak rozwiązujesz krótkie zadania zawodowe. Porównaj wyniki z własnymi preferencjami i samodzielnie wybierz ćwiczenie.">
+<meta name="theme-color" content="#fcfbf8"><title>Aivadir · Pracownia rozwoju</title>
 <link rel="stylesheet" href="/static/style.css">
-<script src="/static/art.js" defer></script>
-<script src="/static/app.js" defer></script>
-<script src="/static/assessment.js" defer></script>
-<header><nav>
-<div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#f46235" d="M1 3h8v30H1zM11 17 23 3h11L21 18l13 15H23L11 20z"/></svg>Kierunek</div>
-<button id="assessment-tab" class="selected">Predyspozycje</button><button id="map">Mapa zadań</button><button id="plan">Mój plan <span id="count">0</span></button>
+<script src="/static/art.js" defer></script><script src="/static/app.js" defer></script><script src="/static/assessment.js" defer></script>
+</head>
+<body>
+<a class="skip-main" href="#work">Przejdź do treści</a>
+<header><nav aria-label="Nawigacja główna">
+<a class="brand" href="/" aria-label="Aivadir, strona główna"><svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 32 17 7h8L12 32H2Zm14 0 6-10h8l6 10h-9l-1.6-3H23l-1.8 3H16Z"/><path fill="#ba4c2b" d="m23.5 18.5 4-6.8 4 6.8z"/></svg>Aivadir</a>
+<button id="assessment-tab" class="selected" aria-current="page">Pracownia</button><button id="map">Mapa zadań</button><button id="plan">Mój plan <span id="count">0</span></button>
 <button id="help">Jak to działa?</button></nav></header>
-<main><div class="pagehead"><div><div class="eyebrow" id="kicker">Pracownia rozwoju</div>
-<h1 id="heading">Ocena predyspozycji</h1></div>
+<main id="work" tabindex="-1"><div class="pagehead"><div><div class="eyebrow" id="kicker">Pracownia rozwoju</div>
+<h1 id="heading">Poznaj swoje kompetencje</h1></div>
 <div class="headtools" hidden><span id="status">Profil przykładowy</span><button id="reset">Zacznij od zera</button></div></div>
-<section id="assessment" aria-label="Ocena predyspozycji">Wczytuję ocenę…</section>
-<div class="layout" hidden>
-<aside id="profile"></aside>
-<section id="results" aria-live="polite">Wczytuję ćwiczenia…</section></div>
-<section id="myplan" hidden></section>
-<input type="file" id="import-file" accept=".json,application/json" hidden>
-<p id="notice" role="status" hidden></p>
-<footer>Ćwiczenia rozwojowe dla jednej osoby. Pobierz plik planu, aby wznowić pracę po zamknięciu strony. <button id="clear">Wyczyść wszystkie dane</button></footer>
-</main>
-<dialog id="dialog"><button id="close" aria-label="Zamknij">×</button><div id="body"></div></dialog>
-</html>
+<section id="assessment" aria-label="Pracownia kompetencji"><p role="status">Wczytuję pracownię…</p></section>
+<div class="layout" hidden><aside id="profile" aria-label="Profil i ustawienia zadań"></aside><section id="results" aria-label="Propozycje ćwiczeń" aria-live="polite">Wczytuję ćwiczenia…</section></div>
+<section id="myplan" aria-label="Mój plan" hidden></section>
+<input type="file" id="import-file" accept=".json,application/json" hidden><p id="notice" role="status" hidden></p>
+<footer><span><b>Aivadir</b> <span aria-hidden="true">/</span> Do samodzielnej pracy. Nie służy do rekrutacji ani oceny pracowników.</span><button id="clear">Wyczyść wszystkie dane</button></footer>
+</main><dialog id="dialog" aria-label="Szczegóły"><button id="close" aria-label="Zamknij">×</button><div id="body"></div></dialog>
+</body></html>

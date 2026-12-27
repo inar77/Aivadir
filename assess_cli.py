@@ -1,4 +1,4 @@
-"""Ocena predyspozycji w terminalu. Uruchom przez python -m assess_cli."""
+"""Dobrowolne próby rozwojowe w terminalu. Uruchom przez python -m assess_cli."""
 from argparse import ArgumentParser
 from pathlib import Path
 
@@ -61,20 +61,23 @@ def read_answers() -> AssessmentAnswers:
 
 def print_report(report: dict) -> None:
     print(f"\nWyniki · {report['attempted']} z {report['total_samples']} prób")
+    print(report["evidence_note"])
     for item in report["skills"]:
         result = f"{item['correct']} / {item['attempted']}" if item["attempted"] else "brak próby"
-        print(f"  {item['label']}: {result}")
-    print("\nProponowane obowiązki")
+        print(f"  {item['label']}: {result}; dostępne: {item['total']}")
+    print("\nĆwiczenia do samodzielnego wyboru")
     if not report["duties"]:
-        print("  Brak obowiązków w wybranej branży i czasie.")
+        print("  Brak ćwiczeń do pokazania.")
     for duty in report["duties"][:3]:
         print(f"\n{duty['title']} · {duty['minutes']} min")
         print(f"  {duty['action']}")
         if duty["confirmed"]:
-            print("  Mocny wynik w próbach: " + ", ".join(duty["confirmed"]))
+            print("  Wszystkie próby w obszarze poprawne: " + ", ".join(duty["confirmed"]))
         if duty["pending"]:
             print("  Do sprawdzenia: " + ", ".join(duty["pending"]))
-        print(f"  Próbny przydział: {duty['trial']}")
+        for reason in duty["reasons"]:
+            print(f"  {reason}")
+        print(f"  Ćwiczenie do wypróbowania: {duty['trial']}")
         print(f"  Kryterium: {duty['success']}")
 
 
@@ -89,7 +92,7 @@ def main() -> None:
         print_report(report)
         if args.save:
             duties = report["duties"][:3]
-            choice = choose("Który obowiązek dodać do planu?", [d["title"] for d in duties]) if duties else None
+            choice = choose("Które ćwiczenie dodać do własnego planu?", [d["title"] for d in duties]) if duties else None
             entries = {duties[choice]["id"]: PlanEntry(duty=True)} if choice is not None else {}
             journal = Journal(version=1, profile=profile, entries=entries, samples={}, assessment=answers)
             with args.save.open("x", encoding="utf-8") as file:

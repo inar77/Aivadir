@@ -1,10 +1,14 @@
-"""API bez kont i bez trwałego przechowywania profili."""
-from datetime import date
+"""Public, stateless learning API for the Aivadir web app."""
 from pathlib import Path
+from typing import Literal
+
 from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
+
+from api_privacy import PrivacyMiddleware, validation_error
 from assessment import AssessmentRequest, evaluate_assessment, questionnaire
 from assessment_catalog import DUTIES
 from catalog import BY_ID, STYLE, TOPICS, GOALS, SKILLS, SECTORS
@@ -12,28 +16,50 @@ from engine import Profile, suggest
 from planner import IsoDay, Journal, summarize
 
 BASE = Path(__file__).resolve().parent
-app = FastAPI(title="Kierunek", version="1.0")
+app = FastAPI(
+    title="Aivadir",
+    version="1.1.0",
+    description=("Dobrowolne ćwiczenia i plan własnego rozwoju. Wynik objaśnia odpowiedzi "
+                 "na krótkie zadania. To nie jest narzędzie do rekrutacji ani przydzielania ludzi do ról. "
+                 "API nie zakłada kont i nie przechowuje przesłanych planów ani odpowiedzi."),
+)
+app.add_middleware(PrivacyMiddleware)
+app.add_exception_handler(RequestValidationError, validation_error)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 
-@app.middleware("http")
-async def privacy(request, call_next):
-    response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "no-referrer"
-    if request.url.path == "/":
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'")
-    return response
+class Problem(BaseModel):
+    detail: str
 
 
-@app.get("/")
+class InputIssue(BaseModel):
+    loc: list[Literal["body", "query", "path", "header", "cookie", "request"]]
+    type: Literal["validation_error"]
+    msg: str
+
+
+class InvalidInput(BaseModel):
+    detail: list[InputIssue]
+
+
+WRITE_ERRORS = {
+    413: {"model": Problem, "description": "Treść żądania przekracza 512 KiB."},
+    422: {"model": InvalidInput, "description": "Błędne dane. Odpowiedź nie powtarza przesłanych wartości ani nazw pól."},
+}
+
+
+@app.get("/", include_in_schema=False)
 def home():
     return FileResponse(BASE / "static/index.html")
 
 
-@app.get("/api/catalog")
+@app.get("/api/health", tags=["Status"], summary="Czy API odpowiada?")
+def health():
+    """Sprawdza tylko dostępność aplikacji, bez danych użytkownika."""
+    return {"status": "ok"}
+
+
+@app.get("/api/catalog", tags=["Ćwiczenia"], summary="Katalog ćwiczeń i dostępnych ustawień")
 def catalog():
     return dict(style=STYLE, topics=TOPICS, skills=SKILLS, goals=GOALS, sectors=SECTORS,
                 tasks={k: dict(title=i.title, minutes=i.minutes, onsite=i.onsite,
@@ -41,27 +67,28 @@ def catalog():
                                duty=DUTIES[k][0], action=DUTIES[k][1]) for k, i in BY_ID.items()})
 
 
-@app.get("/api/assessment")
+@app.get("/api/assessment", tags=["Ćwiczenia"], summary="Pytania i krótkie zadania")
 def assessment_questions():
     return questionnaire()
 
 
-@app.post("/api/assessment")
+@app.post("/api/assessment", tags=["Ćwiczenia"], summary="Omówienie wykonanych zadań", responses=WRITE_ERRORS)
 def assessment_result(request: AssessmentRequest):
     return evaluate_assessment(request.profile, request.answers)
 
 
-@app.post("/api/suggest")
+@app.post("/api/suggest", tags=["Ćwiczenia"], summary="Propozycje ćwiczeń", responses=WRITE_ERRORS)
 def suggestions(profile: Profile):
     return suggest(profile)
 
 
-@app.post("/api/plan/summary")
+@app.post("/api/plan/summary", tags=["Mój plan"], summary="Podsumowanie planu na dany dzień", responses=WRITE_ERRORS)
 def plan_summary(journal: Journal, today: IsoDay):
     return summarize(journal, today)
 
 
-@app.post("/api/plan/restore", response_model_exclude_unset=True)
+@app.post("/api/plan/restore", response_model_exclude_unset=True, tags=["Mój plan"],
+          summary="Sprawdzenie kopii planu bez jej zapisywania", responses=WRITE_ERRORS)
 def restore_plan(journal: Journal) -> Journal:
     return journal
 
@@ -71,7 +98,7 @@ class Answer(BaseModel):
     choice: int = Field(ge=0, le=2)
 
 
-@app.post("/api/tasks/{key}/check")
+@app.post("/api/tasks/{key}/check", tags=["Ćwiczenia"], summary="Sprawdzenie odpowiedzi na ćwiczenie", responses=WRITE_ERRORS)
 def check(key: str, answer: Answer):
     item = BY_ID.get(key)
     if not item:

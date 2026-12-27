@@ -56,3 +56,35 @@ function scene(key){
  }
  return '<svg class="scene" viewBox="0 0 425 300" aria-hidden="true"><g stroke="'+ink+'" stroke-width="1.6" stroke-linejoin="round">'+s+'</g></svg>';
 }
+
+// Authored diagram of three measurements on one shared scale. Caption and
+// accessible equivalents live in assessment.js (no animated/live readings).
+function inspectionPlate(sample){
+ const spec=/([0-9]+(?:[,.][0-9]+)?)\s*±\s*([0-9]+(?:[,.][0-9]+)?)\s*(mm)\b/u.exec(sample.prompt||'');
+ if(!spec||!Array.isArray(sample.rows)||sample.rows.length!==3)return null;
+ const n=v=>Number(v.replace(',','.'));
+ const centre=n(spec[1]),tol=n(spec[2]),low=centre-tol,high=centre+tol;
+ const precision=Math.min(5,Math.max(1,(spec[2].split(/[,.]/)[1]||'').length));
+ const step=10**-precision;
+ const entries=sample.rows.map(row=>{
+  const m=/^(-?\d+(?:[,.]\d+)?)\s*mm$/u.exec(row[1]||'');
+  return m&&/^[A-Z]$/.test(row[0])?[row[0],n(m[1])]:null;
+ });
+ if(entries.some(v=>!v)||tol<=0)return null;
+ const min=Math.floor((Math.min(low,...entries.map(([,v])=>v))-step*1.25)/step)*step;
+ const max=Math.ceil((Math.max(high,...entries.map(([,v])=>v))+step*.75)/step)*step;
+ const pos=v=>Math.round((60+(v-min)/(max-min)*403)*100)/100;
+ const num=v=>v.toFixed(precision).replace('.',',');
+ const labels=[min,low,centre,high,max].map(v=>`<text x="${pos(v)}" y="169" text-anchor="middle">${num(v)}</text>`).join('');
+ const ticks=Array.from({length:21},(_,i)=>`<path d="M${60+i*20.15},121v${i%2===0?13:7}"/>`).join('');
+ const art=`<svg class="inspection-plate" viewBox="0 0 530 201" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+ <g stroke="#858a85" fill="none" stroke-width="1"><path d="M31 19v13m-7-6h14m455-7v13m-7-6h14M31 169v13m-7-6h14m455-7v13m-7-6h14"/></g>
+ <path d="M${pos(low)} 99H${pos(high)}v37H${pos(low)}z" fill="#454f44"/>
+ <g stroke="#c0c6b8" fill="none" stroke-width="1.2"><path d="M60 121H463"/>${ticks}</g>
+ <g class="scale-labels" fill="#e1e4dc" font-family="ui-monospace,monospace" font-size="12">${labels}</g>
+ <g fill="none" stroke="#bcc3b3" stroke-width="1" stroke-dasharray="3 4"><path d="M${pos(low)} 74V151 M${pos(high)} 74V151"/></g>
+ <g font-family="ui-monospace,monospace" font-size="15" font-weight="600" text-anchor="middle">
+ ${entries.map(([v,n])=>`<g transform="translate(${pos(n)} 0)"><path d="M0 64v35" fill="none" stroke="#eac9a7" stroke-width="1.5"/><path d="m-4.5 98 4.5 7 4.5-7" fill="#dfa47c"/><circle cy="52" r="13" fill="#292e2a" stroke="#bca38a"/><text y="57" fill="#f3e7d8">${v}</text></g>`).join('')}
+ </g></svg>`;
+ return {art,spec:spec[0],caption:entries.map(([label,value])=>label+' '+num(value)).join(' · ')+' mm'};
+}

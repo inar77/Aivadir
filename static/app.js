@@ -120,8 +120,176 @@ function exercise(t){
   }catch(e){submit.disabled=false;opts.forEach(b=>b.disabled=false);feedback.textContent=e.message}
  };
 }
-function snapshot(){
- return {version:1,profile,entries:plan,samples,assessment:assessmentAnswers};
+/* Private assessment journal. Only an explicit button stores a fixed, minimal
+ * snapshot in this tab. The saved numbers never enter recommendation scoring. */
+const HISTORY_LIMIT = 40;
+let historyAttempts = [], activeAttemptId = null, historyGeneration = 0, importSequence = 0;
+const uuid4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const versionId = /^[a-zA-Z0-9._-]{1,40}$/;
+const skillId = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+
+function matches(value, pattern) {
+ // JS's $ end anchor can match before a trailing newline; require the full match.
+ return typeof value === 'string' && pattern.exec(value)?.[0] === value;
+}
+function hasFields(obj, fields) {
+ return obj !== null && typeof obj === 'object' && !Array.isArray(obj) &&
+  Object.keys(obj).length === fields.length && fields.every(key => Object.hasOwn(obj, key));
+}
+function checkHistory(condition) {
+ if (!condition) throw new Error('Niepoprawne archiwum prób.');
+}
+function checkSkillRow(row) {
+ checkHistory(hasFields(row, ['id','label','attempted','correct','total']));
+ checkHistory(matches(row.id, skillId) && typeof row.label === 'string' &&
+  row.label.length > 0 && [...row.label].length <= 80 && row.label.trim() === row.label &&
+  !/[\p{C}\p{Zl}\p{Zp}]/u.test(row.label));
+ checkHistory([row.correct,row.attempted,row.total].every(Number.isInteger) &&
+  0 <= row.correct && row.correct <= row.attempted && row.attempted <= row.total &&
+  row.total >= 1 && row.total <= 1000);
+}
+function checkAttempt(entry) {
+ checkHistory(hasFields(entry,['attempt_id','saved_at','bank_version','method_version','skills']));
+ checkHistory(matches(entry.attempt_id, uuid4) && matches(entry.bank_version, versionId) &&
+  matches(entry.method_version, versionId));
+ checkHistory(matches(entry.saved_at,/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/) &&
+  !entry.saved_at.startsWith('0000') && Number.isFinite(Date.parse(entry.saved_at)) &&
+  new Date(entry.saved_at).toISOString() === entry.saved_at);
+ checkHistory(Array.isArray(entry.skills) && entry.skills.length >= 1 && entry.skills.length <= 8);
+ entry.skills.forEach(checkSkillRow);
+ checkHistory(new Set(entry.skills.map(row => row.id)).size === entry.skills.length &&
+  entry.skills.some(row => row.attempted > 0));
+}
+function readArchive(history) {
+ checkHistory(hasFields(history,['version','active_attempt_id','attempts']) && history.version === 1 &&
+  Array.isArray(history.attempts) && history.attempts.length <= HISTORY_LIMIT);
+ history.attempts.forEach(checkAttempt);
+ const ids = new Set(history.attempts.map(entry => entry.attempt_id));
+ checkHistory(ids.size === history.attempts.length &&
+  (history.active_attempt_id === null || ids.has(history.active_attempt_id)));
+ return history;
+}
+function freshAttemptId() {
+ if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+ const bytes = crypto.getRandomValues(new Uint8Array(16));
+ bytes[6] = (bytes[6] & 15) | 64;
+ bytes[8] = (bytes[8] & 63) | 128;
+ const hex = Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+ return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
+function newAttempt() {
+ historyGeneration++;
+ activeAttemptId = null;
+}
+function sameSummary(left, right) {
+ if (left.bank_version !== right.bank_version || left.method_version !== right.method_version ||
+  left.skills.length !== right.skills.length) return false;
+ const previous = new Map(left.skills.map(row => [row.id, row]));
+ return right.skills.every(row => {
+  const match = previous.get(row.id);
+  return match && row.label === match.label && row.correct === match.correct &&
+   row.attempted === match.attempted && row.total === match.total;
+ });
+}
+function prepareHistory(report, {example = false} = {}) {
+ if (example || isDemo || !report || !Array.isArray(report.skills) || !report.attempted) return null;
+ let id = activeAttemptId || freshAttemptId();
+ let draft;
+ try {
+  const skills = report.skills.map(({id,label,correct,attempted,total}) => ({id,label,correct,attempted,total}));
+  draft = {attempt_id:id, saved_at:new Date().toISOString(), bank_version:report.bank_version,
+   method_version:report.method_version, skills};
+  checkAttempt(draft);
+  // Only coherent reports from this interactive assessment can be saved.
+  checkHistory(report.attempted === skills.reduce((n,row) => n + row.attempted, 0) &&
+   report.total_samples === skills.reduce((n,row) => n + row.total, 0));
+ } catch { return null; }
+ // The active draft can be resumed from a file. A retry or reopening the
+ // same result is a no-op. A changed result gets a new immutable snapshot,
+ // but only if explicitly saved; merely viewing it doesn't affect exports.
+ const previous = historyAttempts.find(entry => entry.attempt_id === id);
+ const alreadySaved = Boolean(previous && sameSummary(previous, draft));
+ const earlierSnapshot = Boolean(previous && !alreadySaved);
+ const generation = ++historyGeneration, previousId = id;
+ activeAttemptId = previousId;
+ if (earlierSnapshot) { id = freshAttemptId(); draft.attempt_id = id; }
+ return {alreadySaved, earlierSnapshot, save() {
+  if (generation !== historyGeneration || (activeAttemptId !== previousId && activeAttemptId !== id))
+   return {ok:false,status:'stale',message:'Widok próby jest już nieaktualny. Otwórz aktualny raport.'};
+  if (historyAttempts.some(entry => entry.attempt_id === id))
+   return {ok:true,status:'duplicate',message:'To podsumowanie jest już w historii.'};
+  if (historyAttempts.length >= HISTORY_LIMIT)
+   return {ok:false,status:'full',message:'Historia mieści 40 wpisów. Pobierz kopię i usuń wybrany wpis w „Moim planie”.'};
+  historyAttempts.push({...draft, saved_at:new Date().toISOString()});
+  activeAttemptId = id;
+  return {ok:true,status:'saved',message:earlierSnapshot ?
+   'Dodano aktualne podsumowanie. Poprzedni wpis pozostał bez zmian.' :
+   'Zapisano w historii tej karty. Kopię pobierzesz w „Moim planie”.'};
+ }};
+}
+const aivadirHistory = Object.freeze({prepare:prepareHistory, newAttempt});
+window.aivadirHistory = aivadirHistory;
+
+function archiveSnapshot() {
+ return {version:1, attempts:historyAttempts, active_attempt_id:
+  historyAttempts.some(entry => entry.attempt_id === activeAttemptId) ? activeAttemptId : null};
+}
+function snapshot() {
+ return {version:2,profile,entries:plan,samples,assessment:assessmentAnswers,history:archiveSnapshot()};
+}
+function renderHistory(container) {
+ const node = (tag, text, cls) => {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (cls) item.className = cls;
+  return item;
+ };
+ const section = node('section');
+ section.id = 'history-section';
+ section.setAttribute('aria-labelledby','history-title');
+ const title = node('h2','Historia prób'); title.id = 'history-title'; section.append(title);
+ section.append(node('p', 'Tylko próby, które samodzielnie zapiszesz. Po zamknięciu lub odświeżeniu karty znikną, chyba że pobierzesz plik.'));
+ if (!historyAttempts.length) {
+  section.append(node('p', 'Brak zapisanych prób. Po rozwiązaniu próbki możesz dodać jej raport do historii.'));
+ } else {
+  section.append(node('p','To Twoje notatki do nauki, nie potwierdzenie kwalifikacji. Wpisy z pliku można zmienić; pokazujemy zapisane liczby, bez ponownego przeliczania.'));
+  // Insertion order breaks ties for two entries saved in the same millisecond.
+  const sorted = historyAttempts.slice().reverse().sort((a,b) => b.saved_at.localeCompare(a.saved_at));
+  for (const entry of sorted) {
+   const details = node('details');
+   const attempted = entry.skills.reduce((n,row) => n + row.attempted, 0);
+   const total = entry.skills.reduce((n,row) => n + row.total, 0);
+   const date = new Intl.DateTimeFormat('pl-PL', {
+    dateStyle:'medium',timeStyle:'short',timeZone:'UTC'
+   }).format(new Date(entry.saved_at));
+   details.append(node('summary',date+' UTC · Wykonane próbki: '+attempted+' z '+total));
+   const list = node('ul');
+   for (const row of entry.skills) {
+    list.append(node('li',row.label+': '+(row.attempted ?
+     'poprawne '+row.correct+' z '+row.attempted+' wykonanych (w zestawie: '+row.total+').' :
+     'nie próbowano (w zestawie: '+row.total+').')));
+   }
+   details.append(list,node('p','Zestaw: '+entry.bank_version+' · Metoda: '+entry.method_version));
+   const remove = node('button','Usuń ten wpis','link'); remove.type = 'button';
+   remove.onclick = () => {
+    if (!confirm('Usunąć ten wpis z historii w tej karcie?')) return;
+    historyAttempts = historyAttempts.filter(e => e.attempt_id !== entry.attempt_id);
+    if (activeAttemptId === entry.attempt_id) newAttempt();
+    viewPlan(true); notify('Usunięto wpis z tej karty.');
+    el('history-title').focus();
+   };
+   details.append(remove); section.append(details);
+  }
+  const clear = node('button','Wyczyść historię','secondary'); clear.id = 'clear-history'; clear.type='button';
+  clear.onclick = () => {
+   if (!confirm('Usunąć wszystkie zapisane próby z tej karty? Plan zadań i pobrane pliki zostaną bez zmian.')) return;
+   historyAttempts = []; newAttempt(); viewPlan(true); notify('Wyczyszczono historię prób w tej karcie.');
+   el('history-title').focus();
+  };
+  section.append(clear);
+ }
+ title.tabIndex = -1;
+ container.append(section);
 }
 function currentDay(){
  const now=new Date();
@@ -132,7 +300,7 @@ let summaryRequest=0;
 async function updatePlanSummary(){
  const id=++summaryRequest;
  try{
-  const result=await api('plan/summary?today='+currentDay(),snapshot());
+  const result=await api('plan/summary?today='+currentDay(),{version:1,profile,entries:plan,samples:{}});
   const summary=el('plan-summary');
   if(id!==summaryRequest||!summary||el('myplan').hidden)return;
   const text=`Ukończono ${result.completed} z ${result.total} · Pozostało ${result.remaining_minutes} min`;
@@ -181,6 +349,7 @@ function viewPlan(on){
  <p id="next-task" hidden></p>
  ${ids.length?ids.map(taskCard).join(''):
  '<div class="empty"><h2>Wybierz pierwsze ćwiczenie</h2><p>Otwórz „Dlaczego?” przy zadaniu, aby dodać je do planu.</p><button class="primary" id="back">Zobacz zadania</button></div>'}`;
+ renderHistory(el('myplan'));
  el('import-plan').onclick=()=>el('import-file').click();
  el('export-plan').onclick=exportPlan;
  if(el('print'))el('print').onclick=()=>window.print();
@@ -206,19 +375,35 @@ function notify(text){
  notice.hidden=false;
  notice.textContent=text;
 }
+function hasPersonalState(){
+ return !isDemo || historyAttempts.length > 0 || Object.keys(plan).length > 0 ||
+  Object.keys(samples).length > 0 || Object.keys(assessmentAnswers.behavior).length > 0 ||
+  Object.keys(assessmentAnswers.samples).length > 0;
+}
 el('import-file').onchange=async e=>{
  const file=e.target.files[0];
  e.target.value='';
  if(!file)return;
- if(file.size>32768){notify('Plik jest za duży. Wybierz plik planu z aplikacji.');return}
- if((Object.keys(plan).length||Object.keys(assessmentAnswers.behavior).length||!isDemo)&&!confirm('Zastąpić bieżący profil i plan danymi z pliku?'))return;
+ const ticket = ++importSequence;
+ if(file.size>512*1024){notify('Plik jest za duży. Wybierz plik planu do 512 KiB.');return}
+ if(hasPersonalState()&&!confirm('Zastąpić bieżący profil, plan i historię danymi z pliku?'))return;
  try{
-  const restored=await api('plan/restore',JSON.parse(await file.text()));
+  const raw=JSON.parse(await file.text());
+  let archive={version:1,attempts:[],active_attempt_id:null};
+  // History is untrusted local data. Validate locally; never send it to the API.
+  if(raw?.version===2){archive=readArchive(raw.history);}
+  else checkHistory(raw?.version===1 && !Object.hasOwn(raw,'history'));
+  const core={...raw}; delete core.history; core.version=1;
+  if(ticket!==importSequence)return;
+  const restored=await api('plan/restore',core);
+  if(ticket!==importSequence)return;
   profile=restored.profile;plan=restored.entries;samples=restored.samples;
-  assessmentAnswers=restored.assessment||{behavior:{},samples:{}};currentStep=-1;
+  assessmentAnswers=restored.assessment||{behavior:{},samples:{}};currentStep=-1;reportSequence++;
+  newAttempt();historyAttempts=archive.attempts;activeAttemptId=archive.active_attempt_id;
+  el('assessment').replaceChildren();el('body').replaceChildren();
   showProfile();edit();viewPlan(true);
-  notify('Wczytano profil i plan.');
- }catch{notify('Nie udało się wczytać pliku. Bieżący plan jest dostępny.')}
+  notify('Wczytano profil, plan i historię prób.');
+ }catch{if(ticket===importSequence)notify('Nie udało się wczytać pliku. Bieżące dane są bez zmian.')}
 };
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;
@@ -236,14 +421,16 @@ el('help').onclick=()=>openModal(`<div class="eyebrow">Metoda</div><h2>Jak powst
 <p>Przy remisie najpierw pojawia się krótsze ćwiczenie. Możesz wybrać dowolną propozycję. Próbki pracy dają informację zwrotną, a ich wyniki nie zmieniają profilu.</p>
 <h3>Granice zastosowania</h3>
 <p>To samoocena rozwojowa. Nie jest testem psychologicznym ani podstawą rekrutacji, służbowego przydziału czy dopuszczenia do pracy. Zadania z logistyki i wsparcia można wykorzystać w szkoleniach cywilnych i instytucjonalnych.</p>
-<p>Serwer oblicza sugestie bez zapisu profilu. Plan możesz pobrać w formacie JSON i później wznowić z pliku. Dostępny jest też wydruk.</p>`);
+<p>Serwer oblicza wyniki bez zapisywania profilu. Tylko na Twoje żądanie historia trafia do pamięci tej karty. Plik JSON zawiera profil, plan, bieżące odpowiedzi i zapisane podsumowania. Przechowuj go u siebie. Przy wczytywaniu aplikacja sprawdza profil i plan z odpowiedziami przez API, a archiwalne podsumowania wyłącznie w przeglądarce.</p>`);
 el('map').onclick=()=>viewPlan(false);
 el('plan').onclick=()=>viewPlan(true);
 function emptyProfile(){
  return {skills:Object.fromEntries(Object.keys(catalog.skills).map(k=>[k,null])),topics:[],sector:'all',goal:'explore',style:[null,null,null],minutes:45,onsite:false};
 }
 function reset(){
- if((Object.keys(plan).length||Object.keys(assessmentAnswers.behavior).length)&&!confirm('Usunąć profil, próby i bieżący plan?'))return;
+ if(hasPersonalState()&&!confirm('Usunąć profil, odpowiedzi, historię prób i bieżący plan z tej karty?'))return;
+ importSequence++;reportSequence++;historyAttempts=[];newAttempt();
+ el('assessment').replaceChildren();el('myplan').replaceChildren();el('body').replaceChildren();
  profile=emptyProfile();
  plan={};samples={};assessmentAnswers={behavior:{},samples:{}};currentStep=-1;expanded=false;el('notice').hidden=true;showProfile();viewPlan(false);edit();
  el('fields').classList.remove('compact');el('edit').textContent='Pokaż zadania';el('edit').setAttribute('aria-expanded','true');
