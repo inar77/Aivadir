@@ -28,6 +28,10 @@ Otwórz **[http://127.0.0.1:3000](http://127.0.0.1:3000)**. Skrypt nasłuchuje t
 3. **Zaplanuj własny eksperyment.** Wybierz ćwiczenie, obejrzyj kryterium ukończenia i ustaw termin. „Ukończone” to Twoje oznaczenie, a nie wynik egzaminu. Mapa zadań działa również bez wykonywania oceny.
 4. **Zachowaj plan tylko, jeśli chcesz.** Pod własnym raportem kliknij „Zapisz tę próbę w historii”. Dopiero „Pobierz plik” w zakładce „Mój plan” zachowa dziennik po zamknięciu karty. Ten sam plik możesz później wczytać. W sekcji planu dostępny jest także wydruk. Zwykłe odświeżenie lub zamknięcie karty usuwa niezapisany stan.
 
+## Laboratorium praktyczne
+
+Otwórz zakładkę Laboratorium i wybierz scenariusz. Przeanalizuj dane, sprawdź odpowiedź, przeczytaj uzasadnienie i wypróbuj inny wariant. Pięć ćwiczeń ma po trzy warianty (łącznie 15). W zadaniach liczbowych możesz przełączyć tabelę na wykres danych źródłowych lub oś czasu; nie są to obliczone rozwiązania. Wszystkie dane są przykładowe. Ćwiczenia w laboratorium nie zmieniają raportu kompetencji, historii ani rekomendacji. Nie są egzaminem. Wynik sprawdzany jest przez osobny moduł Pythona; nie wymaga konta lub rejestrowania danych.
+
 ## Jak powstaje wynik
 
 W raporcie najpierw działają ograniczenia: branża, dostępny czas i możliwość pracy na miejscu. Wśród możliwych ćwiczeń aplikacja odróżnia temat poparty próbką pracy, temat do przećwiczenia i niepoznany obszar. Do propozycji dołącza uzasadnienie i następny krok. Nie tworzy rankingu osób, nie porównuje z normą populacyjną i nie wylicza „procentu zgodności z zawodem”. Pokrycie oznacza wyłącznie udział rozwiązanych prób z bieżącego zestawu. Każdy raport wskazuje wersję banku i metody.
@@ -48,12 +52,13 @@ W raporcie najpierw działają ograniczenia: branża, dostępny czas i możliwo�
 | `assessment_catalog.py`, `assessment.py` | Próby i wymagania, interpretacja odpowiedzi, wersjonowane uzasadnienia propozycji |
 | `catalog.py`, `engine.py` | Katalog ćwiczeń oraz propozycje mapy na podstawie profilu |
 | `planner.py`, `history.py` | Walidacja planu i formatu archiwalnych podsumowań, terminy i liczba otwartych zadań |
+| `practice_lab.py` | Scenariusze laboratoryjne, warianty i sprawdzanie odpowiedzi, niezależne od raportu |
 | `main.py`, `api_privacy.py` | HTTP, pliki statyczne, limity i obsługa błędów bez zwracania przesłanych danych |
 | `static/` | Interfejs przeglądarkowy: kwestionariusz, mapa, plan i historia |
 | `assess_cli.py` | Tryb terminalowy korzystający z tego samego silnika oceny |
 | `tests/` | Testy domenowe i regresje przepływu API |
 
-**API lokalne:** [dokumentacja](http://127.0.0.1:3000/docs) (jej interfejs korzysta z CDN), [schemat JSON](http://127.0.0.1:3000/openapi.json), [status](http://127.0.0.1:3000/api/health). `GET /api/assessment` udostępnia pytania bez klucza; `POST /api/assessment` zwraca raport. Zakładki mapy i planu korzystają z `/api/suggest`, `/api/tasks/{key}/check`, `/api/plan/restore` i `/api/plan/summary?today=YYYY-MM-DD`.
+**API lokalne:** [dokumentacja](http://127.0.0.1:3000/docs) (jej interfejs korzysta z CDN), [schemat JSON](http://127.0.0.1:3000/openapi.json), [status](http://127.0.0.1:3000/api/health). `GET /api/assessment` udostępnia pytania bez klucza; `POST /api/assessment` zwraca raport. Laboratorium korzysta z `GET /api/practice`, `GET /api/practice/{id}?variant=0` oraz `POST /api/practice/{id}/check` z wersją zestawu i identyfikatorem wariantu. Zakładki mapy i planu korzystają z `/api/suggest`, `/api/tasks/{key}/check`, `/api/plan/restore` i `/api/plan/summary?today=YYYY-MM-DD`.
 
 ## Testy
 
@@ -67,6 +72,7 @@ Opcjonalny test prawdziwego przepływu w Chromium (390 i 1440 px, również eksp
 python -m pip install playwright
 python -m playwright install chromium
 python tests/browser_flow.py
+python tests/practice_browser.py
 ```
 
 Skrypt sam podnosi i zamyka serwer lokalny. Możesz wskazać istniejącą przeglądarkę (`--chromium ŚCIEŻKA`) lub zachować zrzuty (`--screenshots ./zrzuty`).

@@ -62,7 +62,7 @@ function showAssessmentIntro(focus=false){
  </div><div class="hero-scene art"><span class="scene-caption">Stanowisko przykładowe · analiza procesu</span>${scene('line')}</div>
  </article>
  <section class="atlas" aria-labelledby="atlas-title"><div class="atlas-head"><div><h2 id="atlas-title">Od czego zaczniesz?</h2>
- <p>Wybierz obszar lub przejdź całą ścieżkę.</p></div><div class="atlas-total">${trialLabel(n)} · ${skills.length} obszarów</div></div>
+ <p>Wybierz obszar lub przejdź całą ścieżkę.</p></div><div class="atlas-tools"><span class="atlas-total">${trialLabel(n)} · ${skills.length} obszarów</span><button class="secondary atlas-lab" data-open-lab>Laboratorium praktyczne <span aria-hidden="true">${jumpArrow}</span></button></div></div>
  <div class="atlas-rows">${skills.map(([id,cap])=>{
   const items=skillSamples(id);
   const done=items.filter(([sid])=>Number.isInteger(assessmentAnswers.samples[sid])).length;

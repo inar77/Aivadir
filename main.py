@@ -2,7 +2,7 @@
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,6 +14,8 @@ from assessment_catalog import DUTIES
 from catalog import BY_ID, STYLE, TOPICS, GOALS, SKILLS, SECTORS
 from engine import Profile, suggest
 from planner import IsoDay, Journal, summarize
+from practice_lab import (EXERCISES, PracticeAnswer, PracticeCatalog, PracticePrompt, PracticeFeedback,
+                          practice_catalog, practice_prompt, practice_feedback)
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(
@@ -104,6 +106,34 @@ def check(key: str, answer: Answer):
     if not item:
         raise HTTPException(404, "Brak takiego zadania")
     return dict(correct=answer.choice == item.answer, explanation=item.why)
+
+
+PRACTICE_ERRORS = {
+    404: {"model": Problem, "description": "Nieznane ćwiczenie."},
+    422: WRITE_ERRORS[422],
+}
+
+
+@app.get("/api/practice", response_model=PracticeCatalog, tags=["Laboratorium"],
+         summary="Katalog samodzielnych, dobrowolnych ćwiczeń")
+def practice_list():
+    return practice_catalog()
+
+
+@app.get("/api/practice/{id}", response_model=PracticePrompt, tags=["Laboratorium"],
+         summary="Dane wybranego wariantu ćwiczenia", responses=PRACTICE_ERRORS)
+def practice_detail(id: str, variant: int = Query(default=0, ge=0, le=2)):
+    if id not in EXERCISES:
+        raise HTTPException(404, "Brak takiego ćwiczenia.")
+    return practice_prompt(id, variant)
+
+
+@app.post("/api/practice/{id}/check", response_model=PracticeFeedback, tags=["Laboratorium"],
+          summary="Wyjaśnienie odpowiedzi bez zapisywania wyniku", responses={**WRITE_ERRORS, **PRACTICE_ERRORS})
+def practice_check(id: str, answer: PracticeAnswer):
+    if id not in EXERCISES:
+        raise HTTPException(404, "Brak takiego ćwiczenia.")
+    return practice_feedback(id, answer)
 
 
 if __name__ == "__main__":
