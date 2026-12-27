@@ -121,7 +121,7 @@ function exercise(t){
  };
 }
 function snapshot(){
- return {version:1,profile,entries:plan,samples};
+ return {version:1,profile,entries:plan,samples,assessment:assessmentAnswers};
 }
 function currentDay(){
  const now=new Date();
@@ -146,7 +146,8 @@ async function updatePlanSummary(){
 function taskCard(id){
  const task=catalog.tasks[id],entry=plan[id];
  const outcome=Object.hasOwn(samples,id)?(samples[id]?'Poprawna odpowiedź':'Do powtórzenia'):'Jeszcze nie wykonano';
- return `<article class="card plan-card"><h3>${task.title}</h3>${meta(task)}
+ return `<article class="card plan-card"><h3>${entry.duty?task.duty:task.title}</h3>${meta(task)}
+ ${entry.duty?`<p>${task.action}</p>`:''}
  <p>${task.next_step}</p><b>Jak sprawdzić wynik?</b><p>${task.success}</p>
  <small>Ostatnia próba · ${outcome}</small>
  <label class="date">Termin ćwiczenia<input type="date" data-due="${id}" value="${entry.due||''}"></label>
@@ -154,9 +155,20 @@ function taskCard(id){
  <button class="primary" data-toggle="${id}" aria-pressed="${entry.done}">${entry.done?'Ukończono · cofnij':'Oznacz jako ukończone'}</button>
  <button class="secondary" data-remove="${id}">Usuń z planu</button></div></article>`;
 }
+function selectView(view){
+ const buttons = {map:'map', plan:'plan', assessment:'assessment-tab'};
+ for(const [key,id] of Object.entries(buttons)){
+  el(id).classList.toggle('selected',view===key);
+  if(view===key)el(id).setAttribute('aria-current','page');
+  else el(id).removeAttribute('aria-current');
+ }
+ $('.layout').hidden=view!=='map';
+ $('.headtools').hidden=view!=='map';
+ el('myplan').hidden=view!=='plan';
+ el('assessment').hidden=view!=='assessment';
+}
 function viewPlan(on){
- el('map').classList.toggle('selected',!on);el('plan').classList.toggle('selected',on);
- $('.layout').hidden=on;$('.headtools').hidden=on;el('myplan').hidden=!on;
+ selectView(on?'plan':'map');
  el('heading').textContent=on?'Mój plan':'Mapa zadań';
  el('count').textContent=Object.keys(plan).length;
  if(!on)return;
@@ -199,10 +211,11 @@ el('import-file').onchange=async e=>{
  e.target.value='';
  if(!file)return;
  if(file.size>32768){notify('Plik jest za duży. Wybierz plik planu z aplikacji.');return}
- if((Object.keys(plan).length||!isDemo)&&!confirm('Zastąpić bieżący profil i plan danymi z pliku?'))return;
+ if((Object.keys(plan).length||Object.keys(assessmentAnswers.behavior).length||!isDemo)&&!confirm('Zastąpić bieżący profil i plan danymi z pliku?'))return;
  try{
   const restored=await api('plan/restore',JSON.parse(await file.text()));
   profile=restored.profile;plan=restored.entries;samples=restored.samples;
+  assessmentAnswers=restored.assessment||{behavior:{},samples:{}};currentStep=-1;
   showProfile();edit();viewPlan(true);
   notify('Wczytano profil i plan.');
  }catch{notify('Nie udało się wczytać pliku. Bieżący plan jest dostępny.')}
@@ -216,8 +229,8 @@ document.addEventListener('click',e=>{
  if(d.toggle){plan[d.toggle].done=!plan[d.toggle].done;viewPlan(true)}
  if(d.remove){delete plan[d.remove];viewPlan(true)}
 });
-el('help').onclick=()=>openModal(`<div class="eyebrow">Metoda</div><h2>Jak powstaje mapa?</h2>
-<p>Najpierw wybierasz branżę, czas i możliwość pracy na miejscu. W tych granicach aplikacja porządkuje zadania dla Ciebie.</p>
+el('help').onclick=()=>openModal(`<div class="eyebrow">Metoda</div><h2>Jak powstają rekomendacje?</h2>
+<p>Najpierw wybierasz branżę, czas i możliwość pracy na miejscu. Ocena korzysta z wyników prób pracy, a przy podobnych wynikach z preferencji, celu i zainteresowań. Mapa zadań działa również przed wykonaniem oceny i korzysta z ustawień profilu.</p>
 <h3>Co wpływa na kolejność?</h3>
 <p>Umiejętności mają wagę 4, zainteresowania 3, cel 2, preferowany styl pracy 1. Pominięte odpowiedzi nie obniżają wyniku. Wagi są założeniem projektu.</p>
 <p>Przy remisie najpierw pojawia się krótsze ćwiczenie. Możesz wybrać dowolną propozycję. Próbki pracy dają informację zwrotną, a ich wyniki nie zmieniają profilu.</p>
@@ -226,10 +239,22 @@ el('help').onclick=()=>openModal(`<div class="eyebrow">Metoda</div><h2>Jak powst
 <p>Serwer oblicza sugestie bez zapisu profilu. Plan możesz pobrać w formacie JSON i później wznowić z pliku. Dostępny jest też wydruk.</p>`);
 el('map').onclick=()=>viewPlan(false);
 el('plan').onclick=()=>viewPlan(true);
+function emptyProfile(){
+ return {skills:Object.fromEntries(Object.keys(catalog.skills).map(k=>[k,null])),topics:[],sector:'all',goal:'explore',style:[null,null,null],minutes:45,onsite:false};
+}
 function reset(){
- if(Object.keys(plan).length&&!confirm('Usunąć profil, próby i bieżący plan?'))return;
- profile={skills:Object.fromEntries(Object.keys(catalog.skills).map(k=>[k,null])),topics:[],sector:'all',goal:'explore',style:[null,null,null],minutes:45,onsite:false};
- plan={};samples={};expanded=false;el('notice').hidden=true;showProfile();viewPlan(false);edit();
+ if((Object.keys(plan).length||Object.keys(assessmentAnswers.behavior).length)&&!confirm('Usunąć profil, próby i bieżący plan?'))return;
+ profile=emptyProfile();
+ plan={};samples={};assessmentAnswers={behavior:{},samples:{}};currentStep=-1;expanded=false;el('notice').hidden=true;showProfile();viewPlan(false);edit();
  el('fields').classList.remove('compact');el('edit').textContent='Pokaż zadania';el('edit').setAttribute('aria-expanded','true');
 }
-api('catalog').then(data=>{catalog=data;showProfile();el('clear').onclick=reset;el('reset').onclick=reset;refresh()}).catch(e=>el('results').textContent=e.message);
+document.addEventListener('DOMContentLoaded',()=>{
+ api('catalog').then(data=>{
+  catalog=data;
+  showProfile();
+  el('clear').onclick=reset;
+  el('reset').onclick=reset;
+  refresh();
+  showAssessment();
+ }).catch(e=>{el('results').textContent=e.message;el('assessment').textContent=e.message});
+});

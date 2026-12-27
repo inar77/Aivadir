@@ -5,6 +5,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
+from assessment import AssessmentRequest, evaluate_assessment, questionnaire
+from assessment_catalog import DUTIES
 from catalog import BY_ID, STYLE, TOPICS, GOALS, SKILLS, SECTORS
 from engine import Profile, suggest
 from planner import IsoDay, Journal, summarize
@@ -35,7 +37,18 @@ def home():
 def catalog():
     return dict(style=STYLE, topics=TOPICS, skills=SKILLS, goals=GOALS, sectors=SECTORS,
                 tasks={k: dict(title=i.title, minutes=i.minutes, onsite=i.onsite,
-                               next_step=i.next_step, success=i.success) for k, i in BY_ID.items()})
+                               next_step=i.next_step, success=i.success,
+                               duty=DUTIES[k][0], action=DUTIES[k][1]) for k, i in BY_ID.items()})
+
+
+@app.get("/api/assessment")
+def assessment_questions():
+    return questionnaire()
+
+
+@app.post("/api/assessment")
+def assessment_result(request: AssessmentRequest):
+    return evaluate_assessment(request.profile, request.answers)
 
 
 @app.post("/api/suggest")
@@ -48,7 +61,7 @@ def plan_summary(journal: Journal, today: IsoDay):
     return summarize(journal, today)
 
 
-@app.post("/api/plan/restore")
+@app.post("/api/plan/restore", response_model_exclude_unset=True)
 def restore_plan(journal: Journal) -> Journal:
     return journal
 

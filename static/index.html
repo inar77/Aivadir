@@ -5,14 +5,16 @@
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/art.js" defer></script>
 <script src="/static/app.js" defer></script>
+<script src="/static/assessment.js" defer></script>
 <header><nav>
 <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#f46235" d="M1 3h8v30H1zM11 17 23 3h11L21 18l13 15H23L11 20z"/></svg>Kierunek</div>
-<button id="map" class="selected">Mapa zadań</button><button id="plan">Mój plan <span id="count">0</span></button>
+<button id="assessment-tab" class="selected">Predyspozycje</button><button id="map">Mapa zadań</button><button id="plan">Mój plan <span id="count">0</span></button>
 <button id="help">Jak to działa?</button></nav></header>
 <main><div class="pagehead"><div><div class="eyebrow" id="kicker">Pracownia rozwoju</div>
-<h1 id="heading">Mapa zadań</h1></div>
-<div class="headtools"><span id="status">Profil przykładowy</span><button id="reset">Zacznij od zera</button></div></div>
-<div class="layout">
+<h1 id="heading">Ocena predyspozycji</h1></div>
+<div class="headtools" hidden><span id="status">Profil przykładowy</span><button id="reset">Zacznij od zera</button></div></div>
+<section id="assessment" aria-label="Ocena predyspozycji">Wczytuję ocenę…</section>
+<div class="layout" hidden>
 <aside id="profile"></aside>
 <section id="results" aria-live="polite">Wczytuję ćwiczenia…</section></div>
 <section id="myplan" hidden></section>

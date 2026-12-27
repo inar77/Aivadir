@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from assessment import AssessmentAnswers
 from catalog import BY_ID
 from engine import Profile
 
@@ -15,6 +16,7 @@ class PlanEntry(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     done: bool = False
+    duty: bool = False
     due: IsoDay | None = None
 
 
@@ -27,6 +29,7 @@ class Journal(BaseModel):
     profile: Profile
     entries: dict[TaskId, PlanEntry] = Field(max_length=len(BY_ID))
     samples: dict[TaskId, bool] = Field(max_length=len(BY_ID))
+    assessment: AssessmentAnswers | None = None
 
     @model_validator(mode="after")
     def check_tasks(self):
