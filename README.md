@@ -23,6 +23,9 @@ Otwórz **[http://127.0.0.1:3000](http://127.0.0.1:3000)**. Skrypt nasłuchuje t
 
 ## Co wypróbować
 
+Pracownia jest centrum bieżącej pracy: pokazuje następną propozycję z silnika Python, najbliższe otwarte zadanie z planu, stany własnej tablicy, ostatnią jawnie zapisaną próbę oraz liczbę odpowiedzi w poszczególnych obszarach. W stanie pustym prowadzi do wyboru zadania i utworzenia własnego wpisu, nie wyświetla fikcyjnego postępu.
+
+
 **Kierunek rozwoju** jest punktem wyjścia. Wybierz obszar, cel i dostępny czas, ewentualnie opisz sposób pracy. Python proponuje konkretne zadania i wskazuje podstawę propozycji: wyniki wykonanych prób, obszar do doskonalenia albo eksploracja na podstawie deklaracji. Interaktywna mapa pokazuje wyłącznie dostępne kierunki oraz proporcje poprawnych, nietrafionych i pominiętych prób z odpowiedniego obszaru. Nie jest oceną osobowości. Wybierz na niej zadanie, aby otworzyć jego ścieżkę: poznanie metody, wykonanie zadania, zastosowanie jej w innym przykładzie. Każdy krok ma konkretne kryterium wykonania. Samodzielnie wybierasz zadanie i dodajesz je do planu. Nie jest ono przypisywane automatycznie.
 
 
@@ -37,7 +40,7 @@ Otwórz zakładkę Laboratorium i wybierz scenariusz. Przeanalizuj dane, sprawd�
 
 ## Własne zadania
 
-Zakładka „Własne zadania” pozwala zdefiniować własne zadanie, opisać oczekiwany rezultat, wybrać wymagane obszary i warunki. Python porównuje je z bieżącym profilem i wynikami prób; pokazuje uzasadnienie oraz ewentualne ograniczenia czasu, branży i miejsca. Samoopis nie jest dowodem kompetencji. Użytkownik sam przenosi zadanie do realizacji i oznacza wykonanie.
+Zakładka „Własne zadania” pozwala zdefiniować własne zadanie, opisać oczekiwany rezultat, wybrać wymagane obszary i warunki. Python porównuje je z bieżącym profilem i wynikami prób; pokazuje uzasadnienie oraz ewentualne ograniczenia czasu, branży i miejsca. Samoopis nie jest dowodem kompetencji. Użytkownik sam przenosi zadanie do realizacji i oznacza wykonanie. Na tablicy wybiera kartę, by w panelu szczegółów zobaczyć pełny opis, kryterium ukończenia, rzeczywiste wyniki wymaganych prób i ograniczenia; filtr nie zmienia zapisanych statusów.
 
 Tablica własnych zadań jest osobna od przykładowego planu i historii prób. Jej osobny eksport JSON zawiera tylko zadania, warunki i ich statusy, bez profilu ani odpowiedzi. Jest niezaszyfrowany; nie wpisuj danych osobowych lub poufnych. Tablica istnieje w pamięci karty do odświeżenia/zamknięcia; zachowaj plik, jeśli chcesz przywrócić pracę. Podczas dopasowania treść zadań i profil trafiają do API tej samej aplikacji; aplikacja nie zapisuje ich na serwerze. Import wymaga jawnego wyboru pliku. To osobiste wsparcie rozwoju, a nie automatyczny przydział pracowników czy narzędzie rekrutacji.
 
@@ -87,6 +90,7 @@ python tests/practice_browser.py
 python tests/development_browser.py
 python tests/visual_map_browser.py
 python tests/custom_browser.py
+python tests/workspace_browser.py --checkout . --screenshots ./zrzuty-pracowni
 ```
 
 Do porównania palety na rzeczywistych ekranach służy opcjonalny test `python -m pip install pillow`, a następnie `python tests/theme_browser.py --checkout . --screenshots ./zrzuty-motywu`. Sprawdza reprezentatywne kolory tekstu i zapisuje zrzuty; nie stanowi pełnego audytu dostępności.

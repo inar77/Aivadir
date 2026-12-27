@@ -52,24 +52,25 @@ function showAssessmentIntro(focus=false){
  const active=Object.keys(assessmentAnswers.behavior).length||Object.keys(assessmentAnswers.samples).length;
  const sample=questionBank.samples.limits, plate=sample&&inspectionPlate(sample);
  assessment.innerHTML=`
- <article class="work-intro">
+ <article class="work-intro workspace-hero">
  <div class="work-copy"><span class="hero-tag">Rozwój kompetencji</span>
- <h2 tabindex="-1" data-focus>W jakich zadaniach<br>czujesz się najlepiej?</h2>
- <p>Zobacz, w jakich zadaniach możesz wykorzystać swoje zainteresowania i umiejętności. Wybierz kierunek rozwoju, a krótkie próby pomogą Ci sprawdzić, co warto ćwiczyć dalej.</p>
+ <h2 tabindex="-1" data-focus>Wybierz następny krok</h2>
+ <p>Zadania, plan i wyniki prób w jednym miejscu.</p>
  <div class="actions"><button class="primary" data-open-development>Znajdź kierunek rozwoju <span aria-hidden="true">→</span></button><button class="secondary" data-assessment="begin">${active?'Kontynuuj ćwiczenia':'Rozpocznij ćwiczenia'} <span aria-hidden="true">→</span></button>
  <button class="text-btn" data-assessment="${active?'report':'example'}">${active?'Mój wynik':'Przykładowy wynik'}</button></div>
- <div class="intro-stats"><span><b>${skills.length}</b> obszarów</span><span><b>${countAnswered(assessmentAnswers.samples)} / ${n}</b> wykonanych prób</span><span>W Twoim tempie</span></div>
+ 
  </div><div class="hero-scene art"><span class="scene-caption">Stanowisko przykładowe · analiza procesu</span>${scene('line')}</div>
  </article>
- <section class="atlas" aria-labelledby="atlas-title"><div class="atlas-head"><div><h2 id="atlas-title">Od czego zaczniesz?</h2>
- <p>Wybierz obszar lub przejdź całą ścieżkę.</p></div><div class="atlas-tools"><span class="atlas-total">${trialLabel(n)} · ${skills.length} obszarów</span><button class="secondary atlas-lab" data-open-lab>Laboratorium praktyczne <span aria-hidden="true">${jumpArrow}</span></button></div></div>
+ ${workspaceMarkup()}
+ <section class="atlas workspace-atlas" aria-labelledby="atlas-title"><div class="atlas-head"><div><h2 id="atlas-title">Mapa wykonanych prób</h2>
+ <p>Wybierz obszar, aby kontynuować. Znaczniki pokazują odpowiedzi, nie ich trafność.</p></div><div class="atlas-tools"><span class="atlas-total intro-stats"><b>${countAnswered(assessmentAnswers.samples)} / ${n}</b> wykonano</span><button class="secondary atlas-lab" data-open-lab>Laboratorium praktyczne <span aria-hidden="true">${jumpArrow}</span></button></div></div>
  <div class="atlas-rows">${skills.map(([id,cap])=>{
   const items=skillSamples(id);
   const done=items.filter(([sid])=>Number.isInteger(assessmentAnswers.samples[sid])).length;
-  return `<button class="atlas-row" data-track="${esc(id)}"><span class="module-art">${capabilityArt(id)}</span>
+  return `<button class="atlas-row" data-track="${esc(id)}" data-answered="${done}" data-total="${items.length}"><span class="module-art">${capabilityArt(id)}</span>
   <span class="atlas-text"><b>${esc(cap.label)}</b><small>${esc(introTitles[id] || cap.behavior)}</small>
   <span class="module-progress"><span class="module-marks" aria-hidden="true">${items.map((_,i)=>`<i class="${i<done?'done':''}"></i>`).join('')}</span>
-  <span class="atlas-meta">${done ? `${done}/${items.length} wykonano` : `${trialLabel(items.length)}`}</span></span></span><span class="atlas-arrow" aria-hidden="true">${jumpArrow}</span></button>`;
+  <span class="atlas-meta">${done}/${items.length} wykonano</span></span></span><span class="atlas-arrow" aria-hidden="true">${jumpArrow}</span></button>`;
  }).join('')}</div></section>
  ${plate ? `<figure class="specimen"><figcaption class="specimen-copy"><div class="plate-head"><span>Próba na początek</span><span class="plate-no">QC / 01</span></div>
  <h3>Kontrola wymiaru</h3><p>Wymagany wymiar: <b>${esc(plate.spec)}</b></p>
@@ -77,6 +78,7 @@ function showAssessmentIntro(focus=false){
  <button class="primary plate-button" data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru">Spróbuj <span aria-hidden="true">${jumpArrow}</span></button></div></figcaption>
  <div class="specimen-drawing">${plate.art}</div></figure>` : ''}
  <div class="bank-note"><span class="info-mark" aria-hidden="true">i</span><span>Samoopis opisuje Twój sposób pracy. Wyniki dotyczą tylko wykonanych prób; pominięte zadania nie obniżają wyniku.</span></div>`;
+ workspaceMount();
  if(focus)questionFocus();
 }
 
