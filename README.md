@@ -23,6 +23,9 @@ Otwórz **[http://127.0.0.1:3000](http://127.0.0.1:3000)**. Skrypt nasłuchuje t
 
 ## Co wypróbować
 
+**Kierunek rozwoju** jest punktem wyjścia. Wybierz obszar, cel i dostępny czas, ewentualnie opisz sposób pracy. Python proponuje konkretne zadania i wskazuje podstawę propozycji: wyniki wykonanych prób, obszar do doskonalenia albo eksploracja na podstawie deklaracji. Możesz otworzyć ścieżkę dowolnej dostępnej propozycji: poznanie metody, wykonanie zadania, zastosowanie jej w innym przykładzie. Każdy krok ma konkretne kryterium wykonania. Samodzielnie wybierasz zadanie i dodajesz je do planu. Nie jest ono przypisywane automatycznie.
+
+
 1. **Rozwiąż próbki pracy.** Zacznij od „Kontroli wymiaru” na stronie głównej, wybierz obszar albo przejdź pełną ścieżkę z ustawieniami czasu i warunków. Możesz pominąć zarówno samoopis, jak i dowolne zadanie. Bank zawiera 20 krótkich prób: rozpoznawanie przyczyn, dokładność, planowanie, przekazywanie informacji i myślenie techniczne.
 2. **Sprawdź, skąd bierze się propozycja.** Raport rozdziela liczbę poprawnych odpowiedzi, liczbę faktycznie rozwiązanych zadań i liczbę wszystkich dostępnych prób. Jeden trafny wybór na jedną wykonaną próbę to nie to samo co cztery trafne na cztery dostępne. Pominięcie nie liczy się jako błąd; sam opis siebie nie potwierdza wyniku.
 3. **Zaplanuj własny eksperyment.** Wybierz ćwiczenie, obejrzyj kryterium ukończenia i ustaw termin. „Ukończone” to Twoje oznaczenie, a nie wynik egzaminu. Mapa zadań działa również bez wykonywania oceny.
@@ -52,13 +55,14 @@ W raporcie najpierw działają ograniczenia: branża, dostępny czas i możliwo�
 | `assessment_catalog.py`, `assessment.py` | Próby i wymagania, interpretacja odpowiedzi, wersjonowane uzasadnienia propozycji |
 | `catalog.py`, `engine.py` | Katalog ćwiczeń oraz propozycje mapy na podstawie profilu |
 | `planner.py`, `history.py` | Walidacja planu i formatu archiwalnych podsumowań, terminy i liczba otwartych zadań |
+| `development.py` | Reguły doboru kierunków, zadań i trzech etapów osobistego rozwoju |
 | `practice_lab.py` | Scenariusze laboratoryjne, warianty i sprawdzanie odpowiedzi, niezależne od raportu |
 | `main.py`, `api_privacy.py` | HTTP, pliki statyczne, limity i obsługa błędów bez zwracania przesłanych danych |
 | `static/` | Interfejs przeglądarkowy: kwestionariusz, mapa, plan i historia |
 | `assess_cli.py` | Tryb terminalowy korzystający z tego samego silnika oceny |
 | `tests/` | Testy domenowe i regresje przepływu API |
 
-**API lokalne:** [dokumentacja](http://127.0.0.1:3000/docs) (jej interfejs korzysta z CDN), [schemat JSON](http://127.0.0.1:3000/openapi.json), [status](http://127.0.0.1:3000/api/health). `GET /api/assessment` udostępnia pytania bez klucza; `POST /api/assessment` zwraca raport. Laboratorium korzysta z `GET /api/practice`, `GET /api/practice/{id}?variant=0` oraz `POST /api/practice/{id}/check` z wersją zestawu i identyfikatorem wariantu. Zakładki mapy i planu korzystają z `/api/suggest`, `/api/tasks/{key}/check`, `/api/plan/restore` i `/api/plan/summary?today=YYYY-MM-DD`.
+**API lokalne:** [dokumentacja](http://127.0.0.1:3000/docs) (jej interfejs korzysta z CDN), [schemat JSON](http://127.0.0.1:3000/openapi.json), [status](http://127.0.0.1:3000/api/health). `GET /api/assessment` udostępnia pytania bez klucza; `POST /api/assessment` zwraca raport. `POST /api/development` przyjmuje ten sam profil i odpowiedzi jak raport, a opcjonalne `?focus_id=<id>` pozwala wybrać ścieżkę innego dostępnego zadania. Reguła development.v1 nie zmienia wcześniejszych wyników i nie nadaje uprawnień zawodowych. Laboratorium korzysta z `GET /api/practice`, `GET /api/practice/{id}?variant=0` oraz `POST /api/practice/{id}/check` z wersją zestawu i identyfikatorem wariantu. Zakładki mapy i planu korzystają z `/api/suggest`, `/api/tasks/{key}/check`, `/api/plan/restore` i `/api/plan/summary?today=YYYY-MM-DD`.
 
 ## Testy
 
@@ -73,6 +77,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python tests/browser_flow.py
 python tests/practice_browser.py
+python tests/development_browser.py
 ```
 
 Skrypt sam podnosi i zamyka serwer lokalny. Możesz wskazać istniejącą przeglądarkę (`--chromium ŚCIEŻKA`) lub zachować zrzuty (`--screenshots ./zrzuty`).

@@ -13,6 +13,7 @@ from assessment import AssessmentRequest, evaluate_assessment, questionnaire
 from assessment_catalog import DUTIES
 from catalog import BY_ID, STYLE, TOPICS, GOALS, SKILLS, SECTORS
 from engine import Profile, suggest
+from development import DevelopmentReport, IneligibleFocus, evaluate_development
 from planner import IsoDay, Journal, summarize
 from practice_lab import (EXERCISES, PracticeAnswer, PracticeCatalog, PracticePrompt, PracticeFeedback,
                           practice_catalog, practice_prompt, practice_feedback)
@@ -77,6 +78,20 @@ def assessment_questions():
 @app.post("/api/assessment", tags=["Ćwiczenia"], summary="Omówienie wykonanych zadań", responses=WRITE_ERRORS)
 def assessment_result(request: AssessmentRequest):
     return evaluate_assessment(request.profile, request.answers)
+
+
+@app.post("/api/development", response_model=DevelopmentReport, tags=["Mój rozwój"],
+          summary="Propozycje dobrowolnych zadań i kolejnych kroków", responses=WRITE_ERRORS)
+def development(request: AssessmentRequest,
+                focus_id: str | None = Query(default=None, min_length=1, max_length=32,
+                                             description="Identyfikator wybranego dostępnego zadania")):
+    """Opisuje odpowiedzi na próby i proponuje działania, bez klasyfikowania osób."""
+    try:
+        return evaluate_development(request.profile, request.answers, focus_id=focus_id)
+    except IneligibleFocus:
+        # Never echo an arbitrary query value, including an unknown task ID.
+        raise HTTPException(422, detail=[{"loc": ["query"], "type": "validation_error",
+                                         "msg": "Wybrane zadanie nie jest dostępne."}]) from None
 
 
 @app.post("/api/suggest", tags=["Ćwiczenia"], summary="Propozycje ćwiczeń", responses=WRITE_ERRORS)

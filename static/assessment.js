@@ -55,9 +55,9 @@ function showAssessmentIntro(focus=false){
  <article class="work-intro">
  <div class="work-copy"><span class="hero-tag">Rozwój kompetencji</span>
  <h2 tabindex="-1" data-focus>W jakich zadaniach<br>czujesz się najlepiej?</h2>
- <p>Opisz swój sposób pracy, rozwiąż krótkie zadania i wybierz ćwiczenia, które chcesz wypróbować w praktyce.</p>
- <div class="actions"><button class="primary" data-assessment="begin">${active?'Kontynuuj ćwiczenia':'Rozpocznij ćwiczenia'} <span aria-hidden="true">→</span></button>
- <button class="secondary" data-assessment="${active?'report':'example'}">${active?'Mój wynik':'Przykładowy wynik'}</button></div>
+ <p>Zobacz, w jakich zadaniach możesz wykorzystać swoje zainteresowania i umiejętności. Wybierz kierunek rozwoju, a krótkie próby pomogą Ci sprawdzić, co warto ćwiczyć dalej.</p>
+ <div class="actions"><button class="primary" data-open-development>Znajdź kierunek rozwoju <span aria-hidden="true">→</span></button><button class="secondary" data-assessment="begin">${active?'Kontynuuj ćwiczenia':'Rozpocznij ćwiczenia'} <span aria-hidden="true">→</span></button>
+ <button class="text-btn" data-assessment="${active?'report':'example'}">${active?'Mój wynik':'Przykładowy wynik'}</button></div>
  <div class="intro-stats"><span><b>${skills.length}</b> obszarów</span><span><b>${countAnswered(assessmentAnswers.samples)} / ${n}</b> wykonanych prób</span><span>W Twoim tempie</span></div>
  </div><div class="hero-scene art"><span class="scene-caption">Stanowisko przykładowe · analiza procesu</span>${scene('line')}</div>
  </article>
@@ -181,7 +181,7 @@ async function showAssessmentReport(example=false){
   <h2 data-focus tabindex="-1">${attempted?'Co pokazały próby?':'Nie ma jeszcze wyników prób.'}</h2>
   <p>${attempted?'Wynik wykonanych ćwiczeń. Sprawdź rozwiązania i wybierz kolejny krok. Nie jest to ocena osobowości.':'Samoopis nie zastępuje próby. Brak odpowiedzi nie oznacza braku umiejętności. Możesz wykonać jedno zadanie na początek.'}</p>
   </div><div class="coverage-stamp"><b>${esc(attempted)} <span>/ ${esc(total)}</span></b><small>wykonane próby</small></div></div>
-  <div class="report-controls">${example?`<button class="primary" data-assessment="begin">${countAnswered(assessmentAnswers.samples)||countAnswered(assessmentAnswers.behavior)?'Wróć do mojej próby':'Rozpocznij własną próbę'}</button>`:`<button class="primary" data-assessment="begin">${attempted===total?'Przejrzyj odpowiedzi':'Wróć do ćwiczeń'}</button>${history}
+  <div class="report-controls"><button class="primary" data-open-development>Kierunek rozwoju <span aria-hidden="true">→</span></button>${example?`<button class="secondary" data-assessment="begin">${countAnswered(assessmentAnswers.samples)||countAnswered(assessmentAnswers.behavior)?'Wróć do mojej próby':'Rozpocznij własną próbę'}</button>`:`<button class="secondary" data-assessment="begin">${attempted===total?'Przejrzyj odpowiedzi':'Wróć do ćwiczeń'}</button>${history}
   <button class="text-btn" data-assessment="revise">Zmień odpowiedzi</button><button class="text-btn" data-assessment="new">Nowa próba</button>`}</div>
   <div class="evidence-head"><h3>Próby i samoopis</h3><span>Udzielone samoopisy: ${selfCount}/${order.length}</span></div>
   <ul class="evidence-rows">${rows.map(skillCard).join('')}</ul>

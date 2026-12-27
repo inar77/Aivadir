@@ -326,7 +326,9 @@ function taskCard(id){
 function selectView(view){
  const labWorkspace=el('lab-workspace');
  if(view!=='practice'&&!labWorkspace.hidden&&typeof practiceViewLeft==='function')practiceViewLeft();
- const buttons = {map:'map', plan:'plan', assessment:'assessment-tab',practice:'lab'};
+ const developmentWorkspace=el('development-workspace');
+ if(view!=='development'&&!developmentWorkspace.hidden&&typeof developmentViewLeft==='function')developmentViewLeft();
+ const buttons = {map:'map', plan:'plan', assessment:'assessment-tab',practice:'lab',development:'development-tab'};
  for(const [key,id] of Object.entries(buttons)){
   el(id).classList.toggle('selected',view===key);
   if(view===key)el(id).setAttribute('aria-current','page');
@@ -337,6 +339,7 @@ function selectView(view){
  el('myplan').hidden=view!=='plan';
  el('assessment').hidden=view!=='assessment';
  labWorkspace.hidden=view!=='practice';
+ developmentWorkspace.hidden=view!=='development';
 }
 function viewPlan(on){
  selectView(on?'plan':'map');
@@ -433,6 +436,7 @@ function emptyProfile(){
 function reset(){
  if(hasPersonalState()&&!confirm('Usunąć profil, odpowiedzi, historię prób i bieżący plan z tej karty?'))return;
  if(typeof clearPractice==='function')clearPractice();
+ if(typeof clearDevelopment==='function')clearDevelopment();
  importSequence++;reportSequence++;historyAttempts=[];newAttempt();
  el('assessment').replaceChildren();el('myplan').replaceChildren();el('body').replaceChildren();
  profile=emptyProfile();
