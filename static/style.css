@@ -794,3 +794,324 @@ nav{gap:clamp(12px,1.65vw,24px)}
  #custom-method summary{font-size:11px}
  .custom-board{margin-top:6px}
 }
+
+/* ─── Industrial steel visual system ─────────────────────────────────────
+   Structure, content and interactions stay unchanged. Dark navigation and
+   utility rails frame the work; reading surfaces use cool steel-blue rather
+   than blank white. Original diagrams keep their navy / safety-orange ink.
+   These named palette tokens also keep contrast coherent across modules. */
+:root{
+ --ink:#172e42;
+ --soft:#3b5368;
+ --paper:#cbd8e2;
+ --line:#9db3c4;
+ --orange:#f47a42;
+ --green:#176c58;
+ --steel-reading:#e2ebf2;
+ --steel-raised:#dce7ef;
+ --steel-panel:#cbdce8;
+ --steel-inset:#d1e1ec;
+ --steel-control:#e4edf4;
+ --steel-strong:#b5cbdc;
+ --steel-border:#a3b8c9;
+ --navy:#13293c;
+ --navy-panel:#203b50;
+ --navy-lift:#2d4b62;
+ --navy-edge:#42637a;
+ --night-text:#eaf1f7;
+ --night-muted:#bacddc;
+ --accent-light:#ffad7d;
+ --signal:#f28b50;
+ --signal-hover:#ffa46d;
+ --signal-ink:#172e42;
+ --focus-light:#a9421a;
+ --focus-dark:#ffba8d;
+ --blueprint:#ccdfed;
+ --blueprint-rule:#8baec650;
+ color-scheme:light;
+}
+body{background:var(--paper);color:var(--ink)}
+h1,h2,h3,h4{color:inherit}
+.eyebrow,.headtools,footer{color:var(--soft)}
+footer{border-color:#a6bac9;color:#334e63}
+footer span b{color:var(--ink)}
+header{background:var(--navy);color:var(--night-text);border-color:#143148}
+header .brand,header .brand:visited{color:var(--night-text)}
+header nav button{color:var(--night-muted);transition:color .15s,background .15s,border-color .15s}
+header nav button:hover{color:#fff3e8}
+header nav button.selected{color:var(--night-text);border-bottom-color:var(--signal)}
+header nav button:focus-visible,header .brand:focus-visible{outline-color:var(--focus-dark)}
+header #count{color:var(--night-text);background:#36536a;border:1px solid #527086}
+header #help{color:#d5e5f1}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline-color:var(--focus-light)}
+/* All ordinary reading and action surfaces stay light enough for dense text,
+   but no longer have hard white walls. The separate dark route map is intact. */
+.card,.hero,.empty,.assessment-panel,.report-sheet,.specimen,
+.practice-main,.practice-loading,.practice-error,.development-focus,
+.development-empty,.development-loading,.development-suggestion,
+.development-rail .development-step,.custom-task,.custom-board-file{
+ background:var(--steel-reading);border-color:var(--steel-border)
+}
+.primary{color:var(--night-text);background:#23445e;border:1px solid #18364e;transition:background .15s,border-color .15s}
+.primary:hover:not(:disabled){background:#2d5775;border-color:#264c66}
+.secondary{background:var(--steel-control);color:var(--ink);border-color:#94afc2;transition:background .15s,border-color .15s}
+.secondary:hover:not(:disabled){background:#d0e3f0;border-color:#517e9d}
+.secondary:active:not(:disabled){background:#c2d7e7}
+.text-btn,.early-report,.link{color:#294c65;text-decoration-color:#6b8aa3}
+.text-btn:hover,.early-report:hover,.link:hover{color:#17394f;text-decoration-color:#17394f}
+select,.plan-card input[type=date],.custom-form-fields input:not([type=checkbox]),
+.custom-form-fields textarea,.custom-form-fields select{
+ color:var(--ink);background:var(--steel-control);border-color:#8eabba
+}
+select:hover,.custom-form-fields input:not([type=checkbox]):hover,.custom-form-fields textarea:hover{border-color:#537a95}
+input::placeholder,textarea::placeholder{color:#577086}
+input[type=radio],input[type=checkbox],input[type=range]{accent-color:#305c7a}
+.chips button{border-color:#94adc0;background:#d6e5f0;color:#25445b}
+.chips button:hover:not(:disabled){background:#c3d8e8;border-color:#5f87a4}
+.chips button[aria-pressed=true]{color:var(--night-text);background:#244a68;border-color:#1d3d56}
+details{border-color:var(--steel-border)}
+th{background:#c9dce9;color:#203e56}
+td,th{border-color:#a9bfce}
+#notice,#next-task{background:#c1d9e8;border:1px solid #87aac1;color:#183d58}
+/* The hero and original illustration are a clear two-surface split: a dark
+   program panel on the left, a genuine drawing-board material on the right. */
+.work-intro,.custom-board-summary{
+ background:var(--navy-panel);border-color:#36566e
+}
+.work-copy,.custom-summary-copy,.hero .intro .copy{
+ color:var(--night-text);background:var(--navy-panel);
+}
+.work-copy h2,.custom-summary-copy h2,.hero .intro .copy h2{color:var(--night-text)}
+.work-copy p,.custom-summary-copy p,.hero .intro .copy p,.hero .intro .copy .meta{
+ color:var(--night-muted)
+}
+.hero-tag,.hero .intro .badge{
+ color:#ffd2b8;background:#593a33;border:1px solid #915f49
+}
+.work-copy .primary,.custom-summary-copy .primary,.hero .intro .copy .primary{
+ background:var(--signal);border-color:var(--signal);color:var(--signal-ink)
+}
+.work-copy .primary:hover:not(:disabled),.custom-summary-copy .primary:hover:not(:disabled),.hero .intro .copy .primary:hover:not(:disabled){
+ background:var(--signal-hover);border-color:var(--signal-hover)
+}
+.work-copy .secondary,.custom-summary-copy .secondary,.hero .intro .copy .secondary{
+ background:#2e506a;border-color:#67869e;color:var(--night-text)
+}
+.work-copy .secondary:hover:not(:disabled),.custom-summary-copy .secondary:hover:not(:disabled),.hero .intro .copy .secondary:hover:not(:disabled){
+ background:#3a607d;border-color:#9bbbd0
+}
+.work-copy .text-btn{color:#d5e5f2;text-decoration-color:#8facc2}
+.work-copy .text-btn:hover{color:#ffc49e;text-decoration-color:var(--accent-light)}
+.intro-stats,.custom-summary-copy .eyebrow{color:var(--night-muted)}
+.intro-stats b{color:var(--night-text)}
+.intro-stats span+span{border-color:#496b84}
+.art,.hero-scene,.module-art,.specimen-drawing,.practice-context-art,
+.development-image,.development-step-visual,.development-alternative-art,
+.custom-board-meter,.custom-card-art{
+ background:
+   linear-gradient(90deg,var(--blueprint-rule) 1px,transparent 1px) 0 0/19px 19px,
+   linear-gradient(0deg,var(--blueprint-rule) 1px,transparent 1px) 0 0/19px 19px,
+   var(--blueprint);
+ border-color:#90b0c6;
+}
+.hero-scene,.custom-board-meter,.development-image{
+ border-left:1px solid #8daec5
+}
+.scene-caption{background:#c4d9e8e8;color:#274760;border-radius:3px}
+.card .art,.practice-thumb{background:#c9dce9;border-color:#91adbf}
+.atlas-row{background:var(--steel-reading);border-color:#9cb3c5}
+.atlas-row:hover{background:#d1e3ef;border-color:#517fa0}
+.atlas-arrow{background:#c6dbea;border-color:#7fa5bf;color:#254e6e}
+.atlas-text small,.atlas-meta{color:var(--soft)}
+.module-progress{border-color:#afc5d6}
+.module-marks i{background:#a6bfce}
+.module-marks i.done{background:#44769b}
+.specimen-copy{background:var(--steel-reading)}
+.specimen-drawing{border-color:#8eacc3}
+/* Narrow dark utility panels retain light, legible native form controls. */
+#profile,.development-filter,.practice-side{
+ background:var(--navy-panel);border-color:#3c5d73;color:var(--night-text)
+}
+#profile h2,#profile label,#profile legend,#profile summary,
+.development-filter h2,.development-filter label,.development-filter legend,
+.development-filter summary,.practice-side h2{color:var(--night-text)}
+#profile p,#profile small,.development-filter p,.development-filter small,
+.practice-side small,.practice-side p{color:var(--night-muted)}
+#profile .link,.development-filter .text-btn{color:#d3e6f4;text-decoration-color:#92adc2}
+#profile .link:hover,.development-filter .text-btn:hover{color:#ffd2b4;text-decoration-color:var(--accent-light)}
+#profile details,.development-filter details,.development-filter-head,.practice-side-head,.practice-side-note{
+ border-color:#45677f
+}
+#profile select,.development-filter select,.practice-side select{
+ background:#d4e4ef;color:#17374e;border-color:#7ca0b8
+}
+#profile .chips button,.development-filter .chips button{
+ background:#294b63;color:var(--night-text);border-color:#60819a
+}
+#profile .chips button:hover,.development-filter .chips button:hover{background:#365d79;border-color:#8eb0c8}
+#profile .chips button[aria-pressed=true],.development-filter .chips button[aria-pressed=true]{
+ color:#172e42;background:#ee9a65;border-color:#ee9a65
+}
+.development-filter .primary{background:var(--signal);color:var(--signal-ink);border-color:var(--signal)}
+.development-filter .primary:hover:not(:disabled){background:var(--signal-hover)}
+.development-filter #development-filter-toggle{
+ background:#31536d;color:var(--night-text);border-color:#7797ae
+}
+#profile :is(button,input,select,summary):focus-visible,.development-filter :is(button,input,select,summary):focus-visible,
+.practice-side :is(button,select):focus-visible,.work-copy button:focus-visible,.custom-summary-copy button:focus-visible,
+.hero .intro .copy button:focus-visible{outline-color:var(--focus-dark)}
+/* Catalogue and assessment surfaces. */
+.reasons{background:var(--steel-panel);border-color:var(--steel-border)}
+.reason+.reason{border-color:#a3b9c9}
+.badge{background:#f1d6c3;color:#823a1d}
+.assessment-progress{border-color:#a3b9ca}
+progress,progress::-webkit-progress-bar,.development-coverage-track{background:#a9c1d3}
+progress::-webkit-progress-value,progress::-moz-progress-bar{background:#406c8c}
+.assessment-option{background:var(--steel-control);border-color:#a1b7c8}
+.assessment-option:hover{background:#cfe1ef}
+.assessment-option:has(input:checked),.option[aria-pressed=true]{
+ background:#c2dceb;border-color:#467ca1
+}
+.assessment-option input{accent-color:#315f82}
+.coverage-stamp{background:var(--steel-inset);border-color:#9cb4c6}
+.evidence-row{background:var(--steel-inset);border-color:#a7bfce}
+.self-note{border-color:#acbfcd}
+.sample-marks i{border-color:#7794a9;background:#c4d4e2}
+.sample-marks .correct{border-color:#206d5d;background:#206d5d}
+.sample-marks .reviewed{background:#d19557;border-color:#885323}
+.duty-card{background:var(--steel-reading);border-color:var(--steel-border)}
+.marks-legend i{border-color:#8099ad;background:#c8d8e4}
+.marks-legend i.correct{background:#206d5d;border-color:#206d5d}
+.marks-legend i.reviewed{background:#d19557;border-color:#885323}
+.feedback,.practice-result{background:#cfe7dd;border-color:#85b3a0;color:var(--ink)}
+.retry,.practice-result.review{background:#f1ddcf;border-color:#c99e80}
+.feedback p,.practice-result p{color:var(--ink)}
+/* Laboratory: the illustration rail becomes a darker instrument panel and
+   the actual reading data remain a separate steel-blue work surface. */
+.practice-item{color:var(--night-text);background:#26465e;border-color:transparent}
+.practice-item-copy small,.practice-next-icon{color:#c0d3e1}
+.practice-item:hover{background:#355d79;border-color:#64869e}
+.practice-item.selected{background:#355974;border-color:#8cb0ca}
+.practice-item.selected:before{background:var(--signal)}
+.practice-side .practice-thumb{background:#c7dce9;border-color:#839eb2}
+.practice-side-note{color:#c2d4e1}
+.practice-data,.source-diagram{background:var(--steel-raised);border-color:#9bb4c6}
+.practice-data-caption{background:var(--steel-panel)}
+.practice-data table th{background:#bcd3e3;color:#23455f}
+.practice-data table td{border-color:#a8becf}
+.practice-data-caption span,.practice-variant-label,.practice-local-label{color:#3c5c74}
+.data-mode{background:#c0d5e4;border-color:#8facc1}
+.data-mode button{color:#31536d}
+.data-mode button[aria-pressed=true]{background:#e2edf5;color:#173c57;box-shadow:0 1px 3px #162c4224}
+.practice-option.solved{background:#c7e4d7;border-color:#75a990}
+.practice-result-icon{background:#176c58;color:#fff}
+.practice-result.review .practice-result-icon{background:#985024}
+.source-track b{background:var(--steel-raised)}
+.source-bars li,.source-axis,.time-axis{border-color:#a7bdcd}
+.source-track,.time-track{background:repeating-linear-gradient(90deg,transparent 0px,transparent calc(25% - 1px),#aec4d4 calc(25% - 1px),#aec4d4 25%)}
+.source-legend,.source-row-name small,.source-note,.source-axis,.time-axis{color:#3c596e}
+.source-row-name b{color:var(--ink)}
+/* Development map is already dark. Its surrounding work areas echo that
+   technical language without converting detailed reading to dark text panels. */
+.development-basis{background:var(--steel-panel);border-color:#91aec3}
+.development-coverage{border-color:#94b1c6}
+.development-basis p,.development-coverage-number,.development-coverage-caption{color:#3a566d}
+.development-basis-badge{color:#23455f}
+.development-category{background:#cbddeb;color:#244a67}
+.development-category.cat-strength{background:#cbe6d9;color:#12654f}
+.development-category.cat-develop{background:#f2d9c7;color:#823f1c}
+.development-category.cat-explore{background:#cbdfed;color:#244d6a}
+.development-evidence{background:var(--steel-inset);border-color:#9fb8ca}
+.development-count{background:#c2d8e8;color:#30526b;border-color:#91adc0}
+.development-count strong{color:#173d59}
+.development-number,.development-step-visual .development-number{
+ background:#d6e7f2;border-color:#7ca3bd;color:#234c69
+}
+.development-rail .development-step-copy details{border-color:#a7bfce}
+/* Plan has dark utility controls and steel action cards; history reads as a
+   separate archive instead of another blank white page. */
+.plan-bar{
+ background:var(--navy-panel);color:var(--night-text);border:1px solid #3c617b;
+ border-radius:11px;padding:12px 15px
+}
+.plan-bar #plan-summary{color:var(--night-text)}
+.plan-bar .secondary{background:#315571;color:var(--night-text);border-color:#7494ac}
+.plan-bar .secondary:hover:not(:disabled){background:#416785;border-color:#a1bcd0}
+.plan-bar button:focus-visible{outline-color:var(--focus-dark)}
+#myplan .plan-card{background:var(--steel-reading)}
+.plan-card button[aria-pressed=true]{background:#176c58;color:#f2f8f6;border-color:#155a4a}
+#history-section{background:var(--navy-panel);border-color:#3b5f78;color:var(--night-text)}
+#history-title{color:var(--night-text)}
+#history-section p,#history-section li,#history-section small{color:var(--night-muted)}
+#history-section details{border-color:#466a83}
+#history-section .link{color:#d4e6f4;text-decoration-color:#95b3cb}
+#history-section .secondary{background:#315571;color:var(--night-text);border-color:#7597ae}
+#history-section .secondary:hover:not(:disabled){background:#416783}
+#history-section :is(button,summary):focus-visible{outline-color:var(--focus-dark)}
+/* Personal kanban: dark lanes frame tinted task sheets; lane and card status
+   colours identify explicit actions (not a score or invented result). */
+.custom-board-file{background:var(--steel-raised);border-color:var(--steel-border)}
+.custom-board-file small,.custom-file-info summary,.custom-file-info p,.custom-match-status,
+.custom-operation-status,.custom-board-caution{color:#3a566d}
+.custom-column{background:#29465d;border-color:#456981;color:var(--night-text)}
+.custom-column-head{border-color:#54758c}
+.custom-column-head h2{color:var(--night-text)}
+.custom-column-head h2::before{background:#b7cddd;border-color:#d4e5f0}
+.custom-column-planned .custom-column-head h2::before{background:#77b2db;border-color:#9ccee9}
+.custom-column-done .custom-column-head h2::before{background:#74b7a3;border-color:#a9d8c9}
+.custom-column-count{background:#38607b;border-color:#7a9ab1;color:var(--night-text)}
+.custom-empty-column{background:#244258;border-color:#7292aa;color:#bed3e3}
+.custom-task{background:var(--steel-reading);border-color:#9cb4c5;color:var(--ink)}
+.custom-task[data-custom-next=true]{border-color:#b96530;box-shadow:inset 3px 0 0 #e37b42}
+.custom-next{background:#f0d7c6;color:#783c1b;border-color:#d4a47f}
+.custom-next:before{background:#c76a31}
+.custom-primary-skill,.custom-task-meta,.custom-evidence small,.custom-card-actions>label{color:#416078}
+.custom-match-slot{background:var(--steel-inset);border-color:#9db6c8}
+.custom-evidence,.custom-task-details,.custom-why{border-color:#a6bdce}
+.custom-category,.custom-eligible{background:#c4dbea;color:#244d6b;border-color:#9ebbd0}
+.custom-cat-strength{background:#c9e6d9;color:#125b48;border-color:#8ab9a4}
+.custom-cat-develop,.custom-eligible--no{background:#f0d8c6;color:#7a401e;border-color:#d3ad90}
+.custom-cat-explore{background:#c9dfed;color:#254d69;border-color:#9dbbd1}
+.custom-eligible--yes{background:#cfdee8;border-color:#9db4c4;color:#31546e}
+.custom-match-blockers{color:#7a431f}
+.custom-match-blockers li:before{background:#e8bc97;color:#713711}
+.custom-evidence-dots i{border-color:#7899af;background:#c2d5e3}
+.custom-evidence-dots .good{border-color:#287e69;background:#287e69}
+.custom-evidence-dots .review{border-color:#a56c36;background:#d59555}
+.custom-meter-track{background:#a7c1d3}
+.custom-meter-track i{background:#406f91}
+.custom-card-buttons .custom-delete{color:#81401f;text-decoration-color:#9f5e39}
+/* Modal editor and feedback: dark chrome, reading-friendly steel fields. */
+dialog,#custom-dialog{background:var(--steel-reading);color:var(--ink);border:1px solid #8fa9bd}
+dialog::backdrop{background:#0d2236bb}
+#dialog #close{color:#31546d}
+#dialog #close:hover{color:#a3481c}
+.custom-dialog-head,.custom-dialog-actions{background:var(--navy-panel);color:var(--night-text);border-color:#41647c}
+.custom-dialog-head .eyebrow{color:var(--night-muted)}
+#custom-dialog-title{color:var(--night-text)}
+#custom-close,.custom-dialog-actions .secondary{background:#315571;color:var(--night-text);border-color:#7494ac}
+#custom-close:hover,.custom-dialog-actions .secondary:hover{background:#416785;border-color:#a1bcd0}
+.custom-dialog-actions .primary{background:var(--signal);color:var(--signal-ink);border-color:var(--signal)}
+.custom-dialog-actions .primary:hover{background:var(--signal-hover)}
+.custom-dialog-head button:focus-visible,.custom-dialog-actions button:focus-visible{outline-color:var(--focus-dark)}
+.custom-form-fields{background:var(--steel-reading)}
+.custom-form-fields small{color:#3d5b73}
+.custom-form-fields input:not([type=checkbox]),.custom-form-fields textarea,.custom-form-fields select{background:#d5e4f0;border-color:#8ca9bd}
+#custom-form-error{color:#863a1e}
+/* Preserve a light, printer-friendly page for the explicit print action. */
+@media(max-width:620px){
+ .hero-scene,.custom-board-meter,.development-image{border-left:0;border-top:1px solid #8daec5}
+}
+@media print{
+ body{background:white;color:#172e42}
+ #history-section,.card,.plan-card,.report-sheet{background:white;color:#172e42;border-color:#aab8c2}
+ #history-section p,#history-section li,#history-title{color:#172e42}
+}
+/* Final small-text and focus refinements on tinted surfaces. */
+.bank-note .info-mark{color:#315570;border-color:#7899b2}
+.development-filter #development-self-report summary small{color:var(--night-muted)}
+.no,.development-image figcaption{color:#31536d}
+.development-task-name>small,.custom-why p,.custom-loading-small,.custom-task-details p{
+ color:var(--soft)
+}
+header nav button:focus-visible{outline-offset:-3px}

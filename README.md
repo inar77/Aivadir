@@ -89,6 +89,8 @@ python tests/visual_map_browser.py
 python tests/custom_browser.py
 ```
 
+Do porównania palety na rzeczywistych ekranach służy opcjonalny test `python -m pip install pillow`, a następnie `python tests/theme_browser.py --checkout . --screenshots ./zrzuty-motywu`. Sprawdza reprezentatywne kolory tekstu i zapisuje zrzuty; nie stanowi pełnego audytu dostępności.
+
 Skrypt sam podnosi i zamyka serwer lokalny. Możesz wskazać istniejącą przeglądarkę (`--chromium ŚCIEŻKA`) lub zachować zrzuty (`--screenshots ./zrzuty`).
 
 Testy korzystają z danych syntetycznych. Obejmują m.in. demonstracyjny przepływ **pytania → trafna i nietrafna odpowiedź → uzasadnienie → własny plan → import → podsumowanie**, brak awansu z samego samoopisu oraz ochronę treści żądań w komunikatach błędów.
