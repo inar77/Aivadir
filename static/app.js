@@ -60,7 +60,7 @@ function reasons(t){
  <div class="reason"><b>${development.length?'Do przećwiczenia':t.unknown.length?'Do sprawdzenia':'Styl pracy'}</b>${join(development.length?development:t.unknown.length?t.unknown:t.style)||'Porównaj z preferencjami'}</div>
  </div>`;
 }
-const controls=t=>`<div class="actions"><button class="primary" data-test="${t.id}">${samples[t.id]?'Powtórz próbę':'Spróbuj zadania'} →</button><button class="secondary" data-explain="${t.id}">Dlaczego?</button></div>`;
+const controls=t=>`<div class="actions"><button class="primary" data-test="${t.id}">${Object.hasOwn(samples,t.id)?'Powtórz próbę':'Spróbuj zadania'} →</button><button class="secondary" data-explain="${t.id}">Dlaczego?</button></div>`;
 function render(){
  const [first,...rest]=items;
  if(!first){el('results').innerHTML='<div class="empty"><h2>Brak zadań w tym zakresie</h2><p>Wydłuż dostępny czas albo wybierz inny obszar. Zadania na miejscu wymagają osobnej zgody.</p></div>';return}
@@ -69,7 +69,7 @@ function render(){
  <article class="hero"><div class="intro"><div class="copy">
  <span class="badge">${neutral?'Na początek':'Propozycja dla Ciebie'}</span>
  <h2 class="title">${first.title}</h2><p>${first.brief}</p>${meta(first)}${controls(first)}
- </div><div class="art"><span class="no">${first.area} / 01</span>${scene(first.id)}</div></div>
+ </div><div class="art"><span class="no">${first.area}</span>${scene(first.id)}</div></div>
  ${reasons(first)}</article>
  ${rest.length?`<div class="row subtitle"><strong>Inne kierunki</strong><small>${items.length} dostępnych zadań</small></div>
  <div class="cards">${rest.slice(0,expanded?rest.length:2).map(t=>`<article class="card">
@@ -90,7 +90,7 @@ function openModal(html){
  el('body').innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
 }
 el('close').onclick=()=>dialog.close();
-const addButton=id=>`<button class="secondary" data-add="${id}">${plan[id]?'Zobacz w planie':'+ Dodaj do planu'}</button>`;
+const addButton=id=>`<button class="secondary" data-add="${id}">${Object.hasOwn(plan,id)?'Zobacz w planie':'+ Dodaj do planu'}</button>`;
 function explain(t){
  openModal(`<div class="eyebrow">Skąd ta propozycja?</div><h2>${t.title}</h2>
  <p>${t.goal?'Ćwiczysz wybrany cel „'+catalog.goals[profile.goal]+'”. ':''}${t.interests.length?'Wspólne zainteresowania to '+join(t.interests)+'.':'Możesz poznać nowy obszar.'}</p>
@@ -114,11 +114,45 @@ function exercise(t){
   try{
    const r=await api('tasks/'+t.id+'/check',{choice});
    if(!feedback.isConnected||!dialog.open)return;
-   samples[t.id]=r.correct?'Poprawna odpowiedź':'Do powtórzenia';
+   samples[t.id]=r.correct;
    feedback.innerHTML=`<div class="feedback ${r.correct?'':'retry'}"><b>${r.correct?'Dobra odpowiedź':'Spójrz jeszcze raz na dane'}</b><p>${r.explanation}</p></div><h3>Cel do wypróbowania · ${t.minutes} min</h3><p>${t.next_step}</p><small>Jedna odpowiedź nie przesądza o umiejętnościach. Samodzielnie zdecyduj, czy dodać zadanie do planu.</small>`;
    submit.hidden=true;render();feedback.scrollIntoView({block:'nearest'});
   }catch(e){submit.disabled=false;opts.forEach(b=>b.disabled=false);feedback.textContent=e.message}
  };
+}
+function snapshot(){
+ return {version:1,profile,entries:plan,samples};
+}
+function currentDay(){
+ const now=new Date();
+ const local=new Date(now.getTime()-now.getTimezoneOffset()*60000);
+ return local.toISOString().slice(0,10);
+}
+let summaryRequest=0;
+async function updatePlanSummary(){
+ const id=++summaryRequest;
+ try{
+  const result=await api('plan/summary?today='+currentDay(),snapshot());
+  const summary=el('plan-summary');
+  if(id!==summaryRequest||!summary||el('myplan').hidden)return;
+  const text=`Ukończono ${result.completed} z ${result.total} · Pozostało ${result.remaining_minutes} min`;
+  summary.textContent=text+(result.overdue?` · Po terminie: ${result.overdue}`:'');
+  if(result.next_id){
+   el('next-task').textContent='Następne zadanie · '+catalog.tasks[result.next_id].title;
+   el('next-task').hidden=false;
+  }
+ }catch(e){if(id===summaryRequest&&el('plan-summary'))el('plan-summary').textContent=e.message}
+}
+function taskCard(id){
+ const task=catalog.tasks[id],entry=plan[id];
+ const outcome=Object.hasOwn(samples,id)?(samples[id]?'Poprawna odpowiedź':'Do powtórzenia'):'Jeszcze nie wykonano';
+ return `<article class="card plan-card"><h3>${task.title}</h3>${meta(task)}
+ <p>${task.next_step}</p><b>Jak sprawdzić wynik?</b><p>${task.success}</p>
+ <small>Ostatnia próba · ${outcome}</small>
+ <label class="date">Termin ćwiczenia<input type="date" data-due="${id}" value="${entry.due||''}"></label>
+ <div class="actions">
+ <button class="primary" data-toggle="${id}" aria-pressed="${entry.done}">${entry.done?'Ukończono · cofnij':'Oznacz jako ukończone'}</button>
+ <button class="secondary" data-remove="${id}">Usuń z planu</button></div></article>`;
 }
 function viewPlan(on){
  el('map').classList.toggle('selected',!on);el('plan').classList.toggle('selected',on);
@@ -127,19 +161,59 @@ function viewPlan(on){
  el('count').textContent=Object.keys(plan).length;
  if(!on)return;
  const ids=Object.keys(plan);
- el('myplan').innerHTML=ids.length?`<div class="row"><strong>Ukończono ${ids.filter(k=>plan[k]).length} z ${ids.length} · ${ids.reduce((n,k)=>n+catalog.tasks[k].minutes,0)} min łącznie</strong><button class="secondary" id="print">Drukuj / PDF</button></div>
- ${ids.map(id=>{const t=catalog.tasks[id];return `<article class="card"><h3>${t.title}</h3>${meta(t)}<p>${t.next_step}</p><b>Jak sprawdzić wynik?</b><p>${t.success}</p><small>Ostatnia próba · ${samples[id]||'Jeszcze nie wykonano'}</small><div class="actions"><button class="primary" data-toggle="${id}">${plan[id]?'Ukończono · cofnij':'Oznacz jako ukończone'}</button><button class="secondary" data-remove="${id}">Usuń z planu</button></div></article>`}).join('')}`:
- '<div class="empty"><h2>Wybierz pierwsze ćwiczenie</h2><p>Na mapie otwórz „Dlaczego?” lub rozwiąż krótką próbę, a potem kliknij „Dodaj do planu”.</p><button class="primary" id="back">Zobacz zadania</button></div>';
+ el('myplan').innerHTML=`<div class="plan-bar"><span id="plan-summary" aria-live="polite"></span>
+ <div class="actions">
+ <button class="secondary" id="import-plan">Wczytaj plik</button>
+ <button class="secondary" id="export-plan">Pobierz plik</button>
+ ${ids.length?'<button class="secondary" id="print">Drukuj / PDF</button>':''}</div></div>
+ <p id="next-task" hidden></p>
+ ${ids.length?ids.map(taskCard).join(''):
+ '<div class="empty"><h2>Wybierz pierwsze ćwiczenie</h2><p>Otwórz „Dlaczego?” przy zadaniu, aby dodać je do planu.</p><button class="primary" id="back">Zobacz zadania</button></div>'}`;
+ el('import-plan').onclick=()=>el('import-file').click();
+ el('export-plan').onclick=exportPlan;
  if(el('print'))el('print').onclick=()=>window.print();
  if(el('back'))el('back').onclick=()=>viewPlan(false);
+ if(ids.length)updatePlanSummary();
 }
+el('myplan').addEventListener('change',e=>{
+ const id=e.target.dataset.due;
+ if(!id)return;
+ plan[id].due=e.target.value||null;
+ updatePlanSummary();
+});
+function exportPlan(){
+ const file=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(file);
+ const link=document.createElement('a');
+ link.href=url;link.download='kierunek-plan.json';
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function notify(text){
+ const notice=el('notice');
+ notice.hidden=false;
+ notice.textContent=text;
+}
+el('import-file').onchange=async e=>{
+ const file=e.target.files[0];
+ e.target.value='';
+ if(!file)return;
+ if(file.size>32768){notify('Plik jest za duży. Wybierz plik planu z aplikacji.');return}
+ if((Object.keys(plan).length||!isDemo)&&!confirm('Zastąpić bieżący profil i plan danymi z pliku?'))return;
+ try{
+  const restored=await api('plan/restore',JSON.parse(await file.text()));
+  profile=restored.profile;plan=restored.entries;samples=restored.samples;
+  showProfile();edit();viewPlan(true);
+  notify('Wczytano profil i plan.');
+ }catch{notify('Nie udało się wczytać pliku. Bieżący plan jest dostępny.')}
+};
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;
  const d=btn.dataset;
  if(d.test)exercise(items.find(t=>t.id===d.test));
  if(d.explain)explain(items.find(t=>t.id===d.explain));
- if(d.add){plan[d.add]??=false;dialog.close();viewPlan(true)}
- if(d.toggle){plan[d.toggle]=!plan[d.toggle];viewPlan(true)}
+ if(d.add){plan[d.add]??={done:false,due:null};dialog.close();viewPlan(true)}
+ if(d.toggle){plan[d.toggle].done=!plan[d.toggle].done;viewPlan(true)}
  if(d.remove){delete plan[d.remove];viewPlan(true)}
 });
 el('help').onclick=()=>openModal(`<div class="eyebrow">Metoda</div><h2>Jak powstaje mapa?</h2>
@@ -149,13 +223,13 @@ el('help').onclick=()=>openModal(`<div class="eyebrow">Metoda</div><h2>Jak powst
 <p>Przy remisie najpierw pojawia się krótsze ćwiczenie. Możesz wybrać dowolną propozycję. Próbki pracy dają informację zwrotną, a ich wyniki nie zmieniają profilu.</p>
 <h3>Granice zastosowania</h3>
 <p>To samoocena rozwojowa. Nie jest testem psychologicznym ani podstawą rekrutacji, służbowego przydziału czy dopuszczenia do pracy. Zadania z logistyki i wsparcia można wykorzystać w szkoleniach cywilnych i instytucjonalnych.</p>
-<p>Serwer oblicza sugestie bez zapisu profilu. Odświeżenie czyści plan. Wcześniej możesz go wydrukować.</p>`);
+<p>Serwer oblicza sugestie bez zapisu profilu. Plan możesz pobrać w formacie JSON i później wznowić z pliku. Dostępny jest też wydruk.</p>`);
 el('map').onclick=()=>viewPlan(false);
 el('plan').onclick=()=>viewPlan(true);
 function reset(){
  if(Object.keys(plan).length&&!confirm('Usunąć profil, próby i bieżący plan?'))return;
  profile={skills:Object.fromEntries(Object.keys(catalog.skills).map(k=>[k,null])),topics:[],sector:'all',goal:'explore',style:[null,null,null],minutes:45,onsite:false};
- plan={};samples={};expanded=false;showProfile();viewPlan(false);edit();
+ plan={};samples={};expanded=false;el('notice').hidden=true;showProfile();viewPlan(false);edit();
  el('fields').classList.remove('compact');el('edit').textContent='Pokaż zadania';el('edit').setAttribute('aria-expanded','true');
 }
 api('catalog').then(data=>{catalog=data;showProfile();el('clear').onclick=reset;el('reset').onclick=reset;refresh()}).catch(e=>el('results').textContent=e.message);

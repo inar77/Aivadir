@@ -1,4 +1,5 @@
 """API bez kont i bez trwałego przechowywania profili."""
+from datetime import date
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -6,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from catalog import BY_ID, STYLE, TOPICS, GOALS, SKILLS, SECTORS
 from engine import Profile, suggest
+from planner import IsoDay, Journal, summarize
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title="Kierunek", version="1.0")
@@ -39,6 +41,16 @@ def catalog():
 @app.post("/api/suggest")
 def suggestions(profile: Profile):
     return suggest(profile)
+
+
+@app.post("/api/plan/summary")
+def plan_summary(journal: Journal, today: IsoDay):
+    return summarize(journal, today)
+
+
+@app.post("/api/plan/restore")
+def restore_plan(journal: Journal) -> Journal:
+    return journal
 
 
 class Answer(BaseModel):

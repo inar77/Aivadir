@@ -16,7 +16,9 @@
 <aside id="profile"></aside>
 <section id="results" aria-live="polite">Wczytuję ćwiczenia…</section></div>
 <section id="myplan" hidden></section>
-<footer>Ćwiczenia rozwojowe dla jednej osoby. Dane profilu pozostają w pamięci otwartej strony. <button id="clear">Wyczyść wszystkie dane</button></footer>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
+<p id="notice" role="status" hidden></p>
+<footer>Ćwiczenia rozwojowe dla jednej osoby. Pobierz plik planu, aby wznowić pracę po zamknięciu strony. <button id="clear">Wyczyść wszystkie dane</button></footer>
 </main>
 <dialog id="dialog"><button id="close" aria-label="Zamknij">×</button><div id="body"></div></dialog>
 </html>
