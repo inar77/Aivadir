@@ -328,7 +328,9 @@ function selectView(view){
  if(view!=='practice'&&!labWorkspace.hidden&&typeof practiceViewLeft==='function')practiceViewLeft();
  const developmentWorkspace=el('development-workspace');
  if(view!=='development'&&!developmentWorkspace.hidden&&typeof developmentViewLeft==='function')developmentViewLeft();
- const buttons = {map:'map', plan:'plan', assessment:'assessment-tab',practice:'lab',development:'development-tab'};
+ const customWorkspace=el('custom-workspace');
+ if(view!=='custom'&&!customWorkspace.hidden&&typeof customViewLeft==='function')customViewLeft();
+ const buttons = {map:'map', plan:'plan', assessment:'assessment-tab',practice:'lab',development:'development-tab',custom:'custom-tab'};
  for(const [key,id] of Object.entries(buttons)){
   el(id).classList.toggle('selected',view===key);
   if(view===key)el(id).setAttribute('aria-current','page');
@@ -340,6 +342,7 @@ function selectView(view){
  el('assessment').hidden=view!=='assessment';
  labWorkspace.hidden=view!=='practice';
  developmentWorkspace.hidden=view!=='development';
+ customWorkspace.hidden=view!=='custom';
 }
 function viewPlan(on){
  selectView(on?'plan':'map');
@@ -351,7 +354,9 @@ function viewPlan(on){
  <div class="actions">
  <button class="secondary" id="import-plan">Wczytaj plik</button>
  <button class="secondary" id="export-plan">Pobierz plik</button>
+ <button class="secondary" data-open-custom>Własne zadania</button>
  ${ids.length?'<button class="secondary" id="print">Drukuj / PDF</button>':''}</div></div>
+ <p class="custom-plan-note">Własne zadania mają oddzielną tablicę i własny plik kopii; nie są częścią tego planu ani historii prób.</p>
  <p id="next-task" hidden></p>
  ${ids.length?ids.map(taskCard).join(''):
  '<div class="empty"><h2>Wybierz pierwsze ćwiczenie</h2><p>Otwórz „Dlaczego?” przy zadaniu, aby dodać je do planu.</p><button class="primary" id="back">Zobacz zadania</button></div>'}`;
@@ -392,9 +397,11 @@ el('import-file').onchange=async e=>{
  if(!file)return;
  const ticket = ++importSequence;
  if(file.size>512*1024){notify('Plik jest za duży. Wybierz plik planu do 512 KiB.');return}
- if(hasPersonalState()&&!confirm('Zastąpić bieżący profil, plan i historię danymi z pliku?'))return;
  try{
   const raw=JSON.parse(await file.text());
+  if(ticket!==importSequence)return;
+  if(raw&&Object.hasOwn(raw,'tasks')){notify('To plik własnych zadań. Wczytaj go w osobnej tablicy „Własne zadania”.');return;}
+  if(hasPersonalState()&&!confirm('Zastąpić bieżący profil, plan i historię danymi z pliku? Własne zadania pozostaną bez zmian.'))return;
   let archive={version:1,attempts:[],active_attempt_id:null};
   // History is untrusted local data. Validate locally; never send it to the API.
   if(raw?.version===2){archive=readArchive(raw.history);}
@@ -434,9 +441,10 @@ function emptyProfile(){
  return {skills:Object.fromEntries(Object.keys(catalog.skills).map(k=>[k,null])),topics:[],sector:'all',goal:'explore',style:[null,null,null],minutes:45,onsite:false};
 }
 function reset(){
- if(hasPersonalState()&&!confirm('Usunąć profil, odpowiedzi, historię prób i bieżący plan z tej karty?'))return;
+ if((hasPersonalState()||(typeof customHasState==='function'&&customHasState()))&&!confirm('Usunąć profil, odpowiedzi, historię prób, bieżący plan i własne zadania z tej karty?'))return;
  if(typeof clearPractice==='function')clearPractice();
  if(typeof clearDevelopment==='function')clearDevelopment();
+ if(typeof clearCustom==='function')clearCustom();
  importSequence++;reportSequence++;historyAttempts=[];newAttempt();
  el('assessment').replaceChildren();el('myplan').replaceChildren();el('body').replaceChildren();
  profile=emptyProfile();

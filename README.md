@@ -35,6 +35,12 @@ Otwórz **[http://127.0.0.1:3000](http://127.0.0.1:3000)**. Skrypt nasłuchuje t
 
 Otwórz zakładkę Laboratorium i wybierz scenariusz. Przeanalizuj dane, sprawdź odpowiedź, przeczytaj uzasadnienie i wypróbuj inny wariant. Pięć ćwiczeń ma po trzy warianty (łącznie 15). W zadaniach liczbowych możesz przełączyć tabelę na wykres danych źródłowych lub oś czasu; nie są to obliczone rozwiązania. Wszystkie dane są przykładowe. Ćwiczenia w laboratorium nie zmieniają raportu kompetencji, historii ani rekomendacji. Nie są egzaminem. Wynik sprawdzany jest przez osobny moduł Pythona; nie wymaga konta lub rejestrowania danych.
 
+## Własne zadania
+
+Zakładka „Własne zadania” pozwala zdefiniować własne zadanie, opisać oczekiwany rezultat, wybrać wymagane obszary i warunki. Python porównuje je z bieżącym profilem i wynikami prób; pokazuje uzasadnienie oraz ewentualne ograniczenia czasu, branży i miejsca. Samoopis nie jest dowodem kompetencji. Użytkownik sam przenosi zadanie do realizacji i oznacza wykonanie.
+
+Tablica własnych zadań jest osobna od przykładowego planu i historii prób. Jej osobny eksport JSON zawiera tylko zadania, warunki i ich statusy, bez profilu ani odpowiedzi. Jest niezaszyfrowany; nie wpisuj danych osobowych lub poufnych. Tablica istnieje w pamięci karty do odświeżenia/zamknięcia; zachowaj plik, jeśli chcesz przywrócić pracę. Podczas dopasowania treść zadań i profil trafiają do API tej samej aplikacji; aplikacja nie zapisuje ich na serwerze. Import wymaga jawnego wyboru pliku. To osobiste wsparcie rozwoju, a nie automatyczny przydział pracowników czy narzędzie rekrutacji.
+
 ## Jak powstaje wynik
 
 W raporcie najpierw działają ograniczenia: branża, dostępny czas i możliwość pracy na miejscu. Wśród możliwych ćwiczeń aplikacja odróżnia temat poparty próbką pracy, temat do przećwiczenia i niepoznany obszar. Do propozycji dołącza uzasadnienie i następny krok. Nie tworzy rankingu osób, nie porównuje z normą populacyjną i nie wylicza „procentu zgodności z zawodem”. Pokrycie oznacza wyłącznie udział rozwiązanych prób z bieżącego zestawu. Każdy raport wskazuje wersję banku i metody.
@@ -55,6 +61,7 @@ W raporcie najpierw działają ograniczenia: branża, dostępny czas i możliwo�
 | `assessment_catalog.py`, `assessment.py` | Próby i wymagania, interpretacja odpowiedzi, wersjonowane uzasadnienia propozycji |
 | `catalog.py`, `engine.py` | Katalog ćwiczeń oraz propozycje mapy na podstawie profilu |
 | `planner.py`, `history.py` | Walidacja planu i formatu archiwalnych podsumowań, terminy i liczba otwartych zadań |
+| `custom_tasks.py` | Walidacja własnego katalogu, dobór według wymagań i jawnych dowodów, filtrowanie |
 | `development.py` | Reguły doboru kierunków, zadań i trzech etapów osobistego rozwoju |
 | `practice_lab.py` | Scenariusze laboratoryjne, warianty i sprawdzanie odpowiedzi, niezależne od raportu |
 | `main.py`, `api_privacy.py` | HTTP, pliki statyczne, limity i obsługa błędów bez zwracania przesłanych danych |
@@ -62,7 +69,7 @@ W raporcie najpierw działają ograniczenia: branża, dostępny czas i możliwo�
 | `assess_cli.py` | Tryb terminalowy korzystający z tego samego silnika oceny |
 | `tests/` | Testy domenowe i regresje przepływu API |
 
-**API lokalne:** [dokumentacja](http://127.0.0.1:3000/docs) (jej interfejs korzysta z CDN), [schemat JSON](http://127.0.0.1:3000/openapi.json), [status](http://127.0.0.1:3000/api/health). `GET /api/assessment` udostępnia pytania bez klucza; `POST /api/assessment` zwraca raport. `POST /api/development` przyjmuje ten sam profil i odpowiedzi jak raport, a opcjonalne `?focus_id=<id>` pozwala wybrać ścieżkę innego dostępnego zadania. Reguła development.v1 nie zmienia wcześniejszych wyników i nie nadaje uprawnień zawodowych. Laboratorium korzysta z `GET /api/practice`, `GET /api/practice/{id}?variant=0` oraz `POST /api/practice/{id}/check` z wersją zestawu i identyfikatorem wariantu. Zakładki mapy i planu korzystają z `/api/suggest`, `/api/tasks/{key}/check`, `/api/plan/restore` i `/api/plan/summary?today=YYYY-MM-DD`.
+**API lokalne:** [dokumentacja](http://127.0.0.1:3000/docs) (jej interfejs korzysta z CDN), [schemat JSON](http://127.0.0.1:3000/openapi.json), [status](http://127.0.0.1:3000/api/health). `GET /api/assessment` udostępnia pytania bez klucza; `POST /api/assessment` zwraca raport. `POST /api/development` przyjmuje ten sam profil i odpowiedzi jak raport, a opcjonalne `?focus_id=<id>` pozwala wybrać ścieżkę innego dostępnego zadania. Reguła development.v1 nie zmienia wcześniejszych wyników i nie nadaje uprawnień zawodowych. `POST /api/custom/match` dopasowuje zadania z tablicy do bieżącego profilu i odpowiedzi, `POST /api/custom/restore` sprawdza samą kopię tablicy. Laboratorium korzysta z `GET /api/practice`, `GET /api/practice/{id}?variant=0` oraz `POST /api/practice/{id}/check` z wersją zestawu i identyfikatorem wariantu. Zakładki mapy i planu korzystają z `/api/suggest`, `/api/tasks/{key}/check`, `/api/plan/restore` i `/api/plan/summary?today=YYYY-MM-DD`.
 
 ## Testy
 
@@ -79,6 +86,7 @@ python tests/browser_flow.py
 python tests/practice_browser.py
 python tests/development_browser.py
 python tests/visual_map_browser.py
+python tests/custom_browser.py
 ```
 
 Skrypt sam podnosi i zamyka serwer lokalny. Możesz wskazać istniejącą przeglądarkę (`--chromium ŚCIEŻKA`) lub zachować zrzuty (`--screenshots ./zrzuty`).

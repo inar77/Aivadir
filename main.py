@@ -14,6 +14,7 @@ from assessment_catalog import DUTIES
 from catalog import BY_ID, STYLE, TOPICS, GOALS, SKILLS, SECTORS
 from engine import Profile, suggest
 from development import DevelopmentReport, IneligibleFocus, evaluate_development
+from custom_tasks import CustomBoard, CustomMatchRequest, CustomMatchReport, match_custom_tasks
 from planner import IsoDay, Journal, summarize
 from practice_lab import (EXERCISES, PracticeAnswer, PracticeCatalog, PracticePrompt, PracticeFeedback,
                           practice_catalog, practice_prompt, practice_feedback)
@@ -92,6 +93,20 @@ def development(request: AssessmentRequest,
         # Never echo an arbitrary query value, including an unknown task ID.
         raise HTTPException(422, detail=[{"loc": ["query"], "type": "validation_error",
                                          "msg": "Wybrane zadanie nie jest dostępne."}]) from None
+
+
+@app.post("/api/custom/match", response_model=CustomMatchReport, tags=["Moje zadania"],
+          summary="Porównanie własnych zadań z wynikami prób i warunkami nauki", responses=WRITE_ERRORS)
+def custom_match(request: CustomMatchRequest):
+    """Zwraca wyjaśnienia do zadań użytkownika; nie zapisuje danych i nie przydziela ról."""
+    return match_custom_tasks(request)
+
+
+@app.post("/api/custom/restore", response_model=CustomBoard, tags=["Moje zadania"],
+          summary="Sprawdzenie kopii własnych zadań bez zapisywania", responses=WRITE_ERRORS)
+def custom_restore(board: CustomBoard) -> CustomBoard:
+    """Waliduje jawnie przesłaną kopię zadań, bez kont, profilu lub historii w kopii."""
+    return board
 
 
 @app.post("/api/suggest", tags=["Ćwiczenia"], summary="Propozycje ćwiczeń", responses=WRITE_ERRORS)

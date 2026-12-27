@@ -150,7 +150,7 @@ function renderDevelopmentResult(report){
  const map=focus&&typeof renderDevelopmentMap==='function'?renderDevelopmentMap(report):'';
  return `<div class="development-basis">${developmentCoverage(report)}<div class="development-basis-copy"><span class="development-basis-badge">${basis}</span><p>${details}</p></div><button class="secondary" id="development-assess">${report.attempted?'Uzupełnij próby':'Sprawdź się w krótkich próbach'} <span aria-hidden="true">→</span></button></div>
  ${map}<div id="development-detail">${renderDevelopmentDetail(report)}</div>
- <p class="development-footnote">${developmentEscape(report.note)}</p>`;
+ <div class="development-footer"><p class="development-footnote">${developmentEscape(report.note)}</p><button class="secondary" data-open-custom>Własne zadania →</button></div>`;
 }
 function renderDevelopment(focus=false){
  developmentWork.innerHTML=`<div class="development-layout">${renderDevelopmentFilters(developmentState.draft)}<div class="development-results" aria-label="Propozycje i ścieżka rozwoju"><div id="development-output" aria-live="polite">${developmentState.report?renderDevelopmentResult(developmentState.report):'<div class="development-loading" role="status">Przygotowuję kierunki rozwoju…</div>'}</div></div></div>`;

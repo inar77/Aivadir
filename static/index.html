@@ -5,23 +5,25 @@
 <meta name="description" content="Sprawdź, jak rozwiązujesz krótkie zadania zawodowe. Porównaj wyniki z własnymi preferencjami i samodzielnie wybierz ćwiczenie.">
 <meta name="theme-color" content="#f4f6f7"><title>Aivadir · Pracownia rozwoju</title>
 <link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/development-map.css">
-<script src="/static/art.js" defer></script><script src="/static/app.js" defer></script><script src="/static/assessment.js" defer></script><script src="/static/practice.js" defer></script><script src="/static/development-map.js" defer></script><script src="/static/development.js" defer></script>
+<script src="/static/art.js" defer></script><script src="/static/app.js" defer></script><script src="/static/assessment.js" defer></script><script src="/static/practice.js" defer></script><script src="/static/development-map.js" defer></script><script src="/static/development.js" defer></script><script src="/static/custom.js" defer></script>
 </head>
 <body>
 <a class="skip-main" href="#work">Przejdź do treści</a>
 <header><nav aria-label="Nawigacja główna">
 <a class="brand" href="/" aria-label="Aivadir, strona główna"><svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 32 17 7h8L12 32H2Zm14 0 6-10h8l6 10h-9l-1.6-3H23l-1.8 3H16Z"/><path fill="#fa6332" d="m23.5 18.5 4-6.8 4 6.8z"/></svg>Aivadir</a>
 <button id="development-tab" aria-label="Kierunek rozwoju"><span class="nav-full">Kierunek rozwoju</span><span class="nav-short" aria-hidden="true">Kierunek</span></button><button id="assessment-tab" class="selected" aria-current="page">Pracownia</button><button id="lab">Laboratorium</button><button id="map"><span class="nav-full">Mapa zadań</span><span class="nav-short" aria-hidden="true">Mapa</span></button><button id="plan"><span class="nav-full">Mój plan</span><span class="nav-short" aria-hidden="true">Plan</span> <span id="count">0</span></button>
-<button id="help">Jak to działa?</button></nav></header>
+<button id="custom-tab" aria-label="Własne zadania"><span class="nav-full">Własne zadania</span><span class="nav-short" aria-hidden="true">Własne</span></button><button id="help">Jak to działa?</button></nav></header>
 <main id="work" tabindex="-1"><div class="pagehead"><div><div class="eyebrow" id="kicker">Pracownia rozwoju</div>
 <h1 id="heading">Poznaj swoje kompetencje</h1></div>
 <div class="headtools" hidden><span id="status">Profil przykładowy</span><button id="reset">Zacznij od zera</button></div></div>
 <section id="assessment" aria-label="Pracownia kompetencji"><p role="status">Wczytuję pracownię…</p></section>
 <section id="development-workspace" aria-label="Kierunek rozwoju" hidden></section>
+<section id="custom-workspace" aria-label="Własne zadania" hidden></section>
 <section id="lab-workspace" aria-label="Laboratorium praktyczne" hidden></section>
 <div class="layout" hidden><aside id="profile" aria-label="Profil i ustawienia zadań"></aside><section id="results" aria-label="Propozycje ćwiczeń" aria-live="polite">Wczytuję ćwiczenia…</section></div>
 <section id="myplan" aria-label="Mój plan" hidden></section>
-<input type="file" id="import-file" accept=".json,application/json" hidden><p id="notice" role="status" hidden></p>
+<input type="file" id="custom-import-file" accept=".json,application/json" hidden><input type="file" id="import-file" accept=".json,application/json" hidden><p id="notice" role="status" hidden></p>
 <footer><span><b>Aivadir</b> <span aria-hidden="true">/</span> Do samodzielnej pracy. Nie służy do rekrutacji ani oceny pracowników.</span><button id="clear">Wyczyść wszystkie dane</button></footer>
 </main><dialog id="dialog" aria-label="Szczegóły"><button id="close" aria-label="Zamknij">×</button><div id="body"></div></dialog>
+<dialog id="custom-dialog" aria-labelledby="custom-dialog-title"></dialog>
 </body></html>
