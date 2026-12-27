@@ -92,41 +92,64 @@ function setDevelopmentFilterOpen(open){
  fields.classList.toggle('filters-closed',!open);
  toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Zwiń':'Edytuj';
 }
+function developmentEvidenceCount(item){
+ return item.attempted?`<span class="development-count"><strong>${item.correct} / ${item.attempted}</strong> trafnych</span><span class="development-count">${item.attempted} / ${item.total} prób obszaru</span>`:
+ `<span class="development-count">Brak rozwiązanych prób obszaru</span>`;
+}
 function renderDevelopmentFocus(item){
  const extraEvidence=item.evidence_note!==item.reason;
- const evidence=extraEvidence||item.preferences.length?`<div class="development-evidence">${extraEvidence?`<div><b>Podstawa sugestii</b><p>${developmentEscape(item.evidence_note)}</p></div>`:''}${item.preferences.length?`<div><b>Twoje preferencje</b><p>${item.preferences.map(developmentEscape).join(' · ')}</p></div>`:''}</div>`:'';
+ const evidenceCount=developmentEvidenceCount(item);
  return `<article class="development-focus" data-direction-id="${developmentEscape(item.id)}" data-category="${developmentEscape(item.category)}">
- <div class="development-focus-copy"><div class="development-tagline"><span class="eyebrow">Kierunek do wypróbowania</span>${developmentCardBasis(item)}</div>
+ <div class="development-focus-copy"><div class="development-tagline"><span class="eyebrow">Wybrany kierunek</span>${developmentCardBasis(item)}</div>
  <h2 tabindex="-1" id="development-result-title">${developmentEscape(item.direction)}</h2>
- <p class="development-reason">${developmentEscape(item.reason)}</p>
  <div class="development-task-name"><small>Proponowane zadanie</small><h3>${developmentEscape(item.title)}</h3><span class="meta">${developmentStats(item)}</span></div>
  <p class="development-action">${developmentEscape(item.action)}</p>
  ${developmentAdd(item)}</div><figure class="development-image art">${developmentIllustration(item)}<figcaption>${developmentEscape(item.area)} · ilustracja przykładowa</figcaption></figure>
- ${evidence}</article>`;
+ <div class="development-evidence"><div class="focus-evidence"><div class="focus-evidence-counts">${evidenceCount}</div>
+ <details><summary>Dlaczego ta propozycja?</summary><p>${developmentEscape(item.reason)}</p>${extraEvidence?`<p>${developmentEscape(item.evidence_note)}</p>`:''}${item.preferences.length?`<p><b>Twoje preferencje:</b> ${item.preferences.map(developmentEscape).join(' · ')}</p>`:''}<p><b>Jak sprawdzić wykonanie:</b> ${developmentEscape(item.success)}</p></details></div></div></article>`;
+}
+// Each authored plate depicts a distinct stage of the learning process, not
+// a rating or a purportedly real measurement. The actual actions below come
+// exclusively from the backend's focused three-step path.
+function developmentStepArt(number){
+ const base='<svg viewBox="0 0 196 98" class="development-step-scene" aria-hidden="true" focusable="false"><g stroke="#192f45" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">';
+ const end='</g></svg>';
+ const plate='<path d="M22 69 92 34 174 59 105 93Z" fill="#dce8f1"/><path d="M22 69v5l83 24v-5Z" fill="#9bb6cb"/><path d="M105 93v5l69-34v-5Z" fill="#527495"/>';
+ if(number===1)return base+plate+'<path d="m45 54 56-38 48 21-55 38Z" fill="#b5cbe0"/><path d="m45 54 49 21v9L45 64Z" fill="#90acc3"/><path d="m94 75 55-38v10L94 84z" fill="#527495"/><path d="m52 48 49-33 42 19-49 34z" fill="#fff"/><path d="m64 47 29 13 13-9-29-13z" fill="#dce8f1"/><path d="m74 40 22 10m-13-17 42 0m-23-8 22 10" stroke="#7192ad" fill="none"/><circle cx="130" cy="21" r="13" fill="#eef5fc"/><circle cx="130" cy="21" r="9" fill="#c6d9e8"/><path d="m139 31 12 13" stroke="#192f45" stroke-width="6"/><path d="m139 31 12 13" stroke="#fc6736" stroke-width="3"/>'+end;
+ if(number===2)return base+plate+'<path d="m43 52 66-33 41 16-65 33Z" fill="#d0dfeb"/><path d="M43 52v26l42 16V68Z" fill="#90acc3"/><path d="m85 68 65-33v27L85 94Z" fill="#527495"/><path d="m54 51 55-28 30 12-55 28z" fill="#f3f8fb"/><path d="m62 51 22 9 10-5-22-9z M80 42l22 9 10-5-22-9z M98 33l22 9 10-5-22-9z" fill="#aac4d9"/><path d="m105 36 15 6 10-5-15-6z" fill="#fc6736"/><path d="M54 74 68 80v8l-14-6Z" fill="#fff"/><path d="M113 63l19-9v8l-19 9z" fill="#192f45"/><path d="m151 13 12 6-14 8-12-6z" fill="#fc6736"/><path d="m151 27-9 12m3-10-3 10 10-3" stroke="#fc6736" stroke-width="2.4" fill="none"/>'+end;
+ return base+plate+'<path d="m40 47 46-27 35 14-45 27z" fill="#fff"/><path d="m76 61 45-27v15L76 76Z" fill="#527495"/><path d="m40 47 36 14v15L40 63Z" fill="#9bb6cb"/><path d="m105 69 41-24 28 12-41 24z" fill="#fff"/><path d="m105 69 28 12v11l-28-11z" fill="#9bb6cb"/><path d="m133 81 41-24v11l-41 24z" fill="#527495"/><path d="m53 49 31-18m-23 23 31-18m-24 4 25 10" fill="none" stroke="#7798b4"/><path d="m117 69 22-13m-13 18 22-13m-13 18 22-13" fill="none" stroke="#7798b4"/><path d="M102 39Q139 22 152 42" stroke="#fc6736" stroke-width="3" fill="none"/><path d="m144 38 8 4 2-8" stroke="#fc6736" stroke-width="3" fill="none"/>'+end;
 }
 function renderDevelopmentPath(report){
  if(!report.path.length)return '';
  return `<section class="development-path" id="development-path" aria-labelledby="development-path-title">
- <div class="development-section-title"><div><h2 id="development-path-title">Od zadania do rozwoju</h2><p>Trzy kroki dla proponowanego zadania. To wskazówki do samodzielnej pracy.</p></div></div>
- <ol>${report.path.map(step=>`<li class="development-step"><span class="development-number">${step.number}</span><div><h3>${developmentEscape(step.title)}</h3><p>${developmentEscape(step.action)}</p><details><summary>Jak sprawdzić wykonanie?</summary><p>${developmentEscape(step.success)}</p></details></div></li>`).join('')}</ol>
+ <div class="development-section-title"><div><h2 id="development-path-title">Od zadania do rozwoju</h2><p>Trzy kroki dla wybranej ścieżki</p></div><span class="development-total">Wykonujesz we własnym tempie</span></div>
+ <ol class="development-rail">${report.path.map(step=>`<li class="development-step"><div class="development-step-visual"><span class="development-number">${step.number}</span>${developmentStepArt(step.number)}</div><div class="development-step-copy"><h3>${developmentEscape(step.title)}</h3><p>${developmentEscape(step.action)}</p><details><summary>Jak sprawdzić wykonanie?</summary><p>${developmentEscape(step.success)}</p></details></div></li>`).join('')}</ol>
  </section>`;
 }
 function renderDevelopmentSuggestions(items){
  if(!items.length)return '';
- return `<section class="development-alternatives"><div class="development-section-title"><div><h2>Inne kierunki do sprawdzenia</h2><p>Możesz wybrać dowolne zadanie pasujące do Twoich warunków.</p></div><span class="development-total">${items.length} propozycji</span></div><div class="development-list">
+ return `<section class="development-alternatives"><div class="development-section-title"><div><h2>Pozostałe zadania</h2><p>Wybierz inną ścieżkę lub dodaj zadanie bezpośrednio do planu.</p></div><span class="development-total">${items.length} ${({one:'propozycja',few:'propozycje',many:'propozycji',other:'propozycje'})[new Intl.PluralRules('pl').select(items.length)]}</span></div><div class="development-list">
  ${items.map(item=>`<article class="development-suggestion" data-direction-id="${developmentEscape(item.id)}" data-category="${developmentEscape(item.category)}">
- <div class="development-alternative-head"><div class="development-alternative-art">${developmentIllustration(item)}</div><div>${developmentCardBasis(item)}<h3>${developmentEscape(item.direction)}</h3><p>${developmentEscape(item.title)}</p><div class="meta">${developmentStats(item)}</div></div></div>
- <p class="development-reason">${developmentEscape(item.reason)}</p>
- <details><summary>Szczegóły zadania</summary>${item.evidence_note===item.reason?'':`<p>${developmentEscape(item.evidence_note)}</p>`}<p><b>Co zrobić:</b> ${developmentEscape(item.action)}</p><p><b>Jak sprawdzić wykonanie:</b> ${developmentEscape(item.success)}</p></details>
+ <div class="development-alternative-head"><div class="development-alternative-art">${developmentIllustration(item)}</div><div>${developmentCardBasis(item)}<h3>${developmentEscape(item.title)}</h3><p>${developmentEscape(item.direction)}</p><div class="meta">${developmentStats(item)}</div></div></div>
  <div class="development-option-actions"><button class="secondary" data-development-focus="${developmentEscape(item.id)}">Zobacz ścieżkę</button>${developmentAdd(item)}</div></article>`).join('')}</div></section>`;
+}
+function developmentCoverage(report){
+ const width=(report.attempted/report.total_samples*100).toFixed(2);
+ return `<div class="development-coverage" role="group" aria-label="Wykonane próby, nie punktacja">
+  <div class="development-coverage-number"><strong>${report.attempted}</strong><span> / ${report.total_samples}</span></div><div class="development-coverage-caption">Wykonane próby</div><div class="development-coverage-track" aria-hidden="true"><i style="width:${width}%"></i></div></div>`;
+}
+function renderDevelopmentDetail(report){
+ const focus=report.suggestions.find(s=>s.id===report.focus_id);
+ return focus?renderDevelopmentFocus(focus)+renderDevelopmentPath(report)+renderDevelopmentSuggestions(report.suggestions.filter(v=>v.id!==focus.id)):
+ `<div class="development-empty"><h2 id="development-result-title" tabindex="-1">Nie ma zadań w tych warunkach.</h2><p>Spróbuj wydłużyć czas, zmienić obszar pracy lub uwzględnić zadania wykonywane na miejscu.</p></div>`;
 }
 function renderDevelopmentResult(report){
  const focus=report.suggestions.find(s=>s.id===report.focus_id);
- const basis=report.attempted?`Wykonano ${report.attempted} z ${report.total_samples} prób`:'Brak wyników prób';
- const details=report.attempted?'Sugestie uwzględniają wyniki wykonanych zadań i Twoje preferencje.':'To propozycje eksploracji, nie potwierdzone mocne strony. Możesz wybierać zadania bez wykonywania prób.';
- return `<div class="development-basis"><div><span class="development-basis-badge">${basis}</span><p>${details}</p></div><button class="secondary" id="development-assess">${report.attempted?'Uzupełnij próby':'Sprawdź się w krótkich próbach'} <span aria-hidden="true">→</span></button></div>
- ${focus?renderDevelopmentFocus(focus)+renderDevelopmentPath(report)+renderDevelopmentSuggestions(report.suggestions.filter(v=>v.id!==focus.id)):
- `<div class="development-empty"><h2 id="development-result-title" tabindex="-1">Nie ma zadań w tych warunkach.</h2><p>Spróbuj wydłużyć czas, zmienić obszar pracy lub uwzględnić zadania wykonywane na miejscu.</p></div>`}
+ const basis=report.attempted?'Kierunki z wykonanych prób':'Poznawanie możliwości';
+ const details=report.attempted?'Sugestie z prób i Twoich preferencji, nie ocena osobowości.':'To eksploracja na podstawie preferencji, nie potwierdzone mocne strony.';
+ const map=focus&&typeof renderDevelopmentMap==='function'?renderDevelopmentMap(report):'';
+ return `<div class="development-basis">${developmentCoverage(report)}<div class="development-basis-copy"><span class="development-basis-badge">${basis}</span><p>${details}</p></div><button class="secondary" id="development-assess">${report.attempted?'Uzupełnij próby':'Sprawdź się w krótkich próbach'} <span aria-hidden="true">→</span></button></div>
+ ${map}<div id="development-detail">${renderDevelopmentDetail(report)}</div>
  <p class="development-footnote">${developmentEscape(report.note)}</p>`;
 }
 function renderDevelopment(focus=false){
@@ -134,10 +157,13 @@ function renderDevelopment(focus=false){
  if(focus)developmentFocus('#development-sector');
 }
 async function requestDevelopment(focus=false,focusId=null){
+ const retained=focusId!==null&&developmentState.report&&el('development-detail');
  const ticket=developmentTicket(), sentProfile=structuredClone(developmentState.draft), answers=developmentAnswers();
- developmentState.report=null;developmentState.loading=true;
+ if(!retained)developmentState.report=null;
+ developmentState.loading=true;
  const output=developmentWork.querySelector('#development-output');
- output.innerHTML='<div class="development-loading" role="status">Przygotowuję kierunki rozwoju…</div>';
+ const target=retained?el('development-detail'):output;
+ target.innerHTML=`<div class="development-loading" role="status">${retained?'Wczytuję wybraną ścieżkę…':'Przygotowuję kierunki rozwoju…'}</div>`;
  const apply=el('development-apply');apply.disabled=true;
  let status=0;
  try{
@@ -154,7 +180,7 @@ async function requestDevelopment(focus=false,focusId=null){
  }catch(error){
   if(!developmentCurrent(ticket))return;
   const outdated=focusId!==null&&status===422;
-  output.innerHTML=`<div class="development-empty"><h2>${outdated?'Wybrana ścieżka nie jest dostępna.':'Nie udało się załadować kierunków.'}</h2><p role="status">${outdated?'Wczytaj aktualne propozycje dla swoich preferencji.':'Spróbuj ponownie. Twoje ustawienia są nadal dostępne.'}</p><button id="development-retry" class="secondary" ${!outdated&&focusId!==null?`data-focus-id="${developmentEscape(focusId)}"`:''}>${outdated?'Pokaż aktualne kierunki':'Spróbuj ponownie'}</button></div>`;
+  target.innerHTML=`<div class="development-empty"><h2>${outdated?'Wybrana ścieżka nie jest dostępna.':'Nie udało się załadować kierunków.'}</h2><p role="status">${outdated?'Wczytaj aktualne propozycje dla swoich preferencji.':'Spróbuj ponownie. Twoje ustawienia są nadal dostępne.'}</p><button id="development-retry" class="secondary" ${!outdated&&focusId!==null?`data-focus-id="${developmentEscape(focusId)}"`:''}>${outdated?'Pokaż aktualne kierunki':'Spróbuj ponownie'}</button></div>`;
  }finally{
   if(developmentCurrent(ticket)){developmentState.loading=false;apply.disabled=false;}
  }
@@ -213,6 +239,9 @@ developmentWork.addEventListener('click',event=>{
  if(b.id==='development-assess'){showAssessment();return;}
  const focusId=b.dataset.developmentFocus;
  if(focusId&&developmentState.report?.suggestions.some(item=>item.id===focusId)){
+  if(developmentState.report.focus_id===focusId&&!developmentState.loading&&el('development-result-title')){
+   developmentFocus('#development-result-title');return;
+  }
   requestDevelopment(true,focusId);return;
  }
  const id=b.dataset.developmentAdd;

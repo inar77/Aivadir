@@ -528,3 +528,95 @@ nav{gap:clamp(16px,2.1vw,30px)}
  .nav-short{display:inline}
  .nav-full{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
+/* Development map companion: a tighter illustrated workbench, not an article.
+   The map owns its own isolated stylesheet; these rules style the real focused
+   task, its three-step route, and the optional direct-add list. */
+.development-basis{padding:10px 13px;gap:12px;align-items:center}
+.development-coverage{min-width:85px;flex-shrink:0;border-right:1px solid #c8d8e5;padding-right:13px}
+.development-coverage-number{font-variant-numeric:tabular-nums;line-height:1;font-size:13px;color:#51677a;white-space:nowrap}
+.development-coverage-number strong{font-size:24px;color:var(--ink);letter-spacing:-.05em}
+.development-coverage-caption{font-size:10px;color:#51677a;margin:5px 0 4px;line-height:1.2}
+.development-coverage-track{height:5px;border-radius:4px;background:#d3dfe9;overflow:hidden}
+.development-coverage-track i{height:100%;display:block;background:#527b9a}
+.development-basis-copy{flex:1;min-width:0}
+.development-basis-badge{font-size:13px}
+.development-basis p{margin:2px 0 0;font-size:12px;line-height:1.38}
+#development-detail{min-width:0;margin-top:12px}
+.development-focus{grid-template-columns:minmax(0,1.3fr) minmax(0,.66fr)}
+.development-focus-copy{padding:18px 20px 17px}
+.development-focus h2{font-size:clamp(25px,2.4vw,34px);line-height:1.05;margin:7px 0 10px}
+.development-task-name{border-top:0;padding:0;margin:0}
+.development-task-name>small{font-size:10px}
+.development-task-name h3{font-size:20px;margin:3px 0 5px}
+.development-action{font-size:13px;line-height:1.45;margin-top:9px}
+.development-focus-copy .primary{margin-top:12px;padding:10px 13px;font-size:13px;min-height:40px}
+.development-image{background:linear-gradient(90deg,#bfd2df45 1px,transparent 1px) 0 0/19px 19px,linear-gradient(0deg,#bfd2df45 1px,transparent 1px) 0 0/19px 19px,#f2f7fc;min-width:0;border-left:1px solid var(--line);padding:10px 8px 25px}
+.development-image .scene,.development-image .module-scene{max-height:200px;width:100%;height:auto;max-width:275px}
+.development-image figcaption{bottom:8px;font-size:10px}
+.development-evidence{display:block;background:#f8fafb;padding:10px 20px}
+.focus-evidence-counts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.development-count{font-size:11px;color:#456178;background:#edf3f7;border:1px solid #d5e2eb;border-radius:4px;padding:4px 7px;font-variant-numeric:tabular-nums;line-height:1.25}
+.development-count strong{font-weight:750;color:#234965}
+.focus-evidence details{padding:0;border:0;margin:8px 0 0}
+.focus-evidence details summary{color:#315b7a;font-size:12px;font-weight:650;line-height:1.4}
+.focus-evidence details p{font-size:13px;margin:7px 0 0;color:var(--soft);line-height:1.48}
+.development-path .development-section-title,.development-alternatives .development-section-title{margin:17px 0 11px}
+.development-path ol.development-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;overflow:visible;background:none;border:0;border-radius:0}
+.development-rail .development-step{display:flex;flex-direction:column;align-items:stretch;position:relative;min-width:0;border:1px solid var(--line);background:#fff;border-radius:11px;gap:0;padding:0;overflow:visible}
+.development-rail .development-step:not(:last-child)::after{content:'';position:absolute;right:-14px;top:51px;height:7px;width:7px;border-right:2px solid #7092ad;border-top:2px solid #7092ad;transform:rotate(45deg);z-index:2}
+.development-step-visual{position:relative;height:112px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(90deg,#bfd2df40 1px,transparent 1px) 0 0/17px 17px,linear-gradient(0deg,#bfd2df40 1px,transparent 1px) 0 0/17px 17px,#eef4f9;border-bottom:1px solid #dce5eb;border-radius:10px 10px 0 0}
+.development-step-scene{display:block;max-height:104px;width:min(100%,196px);height:auto;filter:drop-shadow(0 4px 4px #19314d18)}
+.development-step-visual .development-number{position:absolute;top:9px;left:9px;width:27px;height:27px;min-width:0;z-index:1;font-size:13px;background:#fff;border:1px solid #bdd1e0;border-radius:6px;color:#315b7a}
+.development-rail .development-step-copy{padding:12px 13px 10px;display:flex;flex-direction:column;flex:1;min-width:0}
+.development-rail .development-step-copy h3{font-size:15px;letter-spacing:-.021em;line-height:1.25}
+.development-rail .development-step-copy p{font-size:12px;color:var(--soft);line-height:1.45;margin:7px 0}
+.development-rail .development-step-copy details{border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
+.development-rail .development-step-copy details summary{font-size:11px;color:#315b7a;line-height:1.35}
+.development-rail .development-step-copy details[open] p{font-size:12px;margin:7px 0 0}
+.development-alternatives .development-list{display:flex;flex-direction:column;gap:7px}
+.development-suggestion{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:9px}
+.development-suggestion .development-alternative-head{grid-template-columns:59px minmax(0,1fr);gap:10px}
+.development-alternative-art{width:59px;height:54px;border-radius:6px}
+.development-alternative-art .scene,.development-alternative-art .module-scene{max-height:52px;width:100%;height:auto}
+.development-suggestion .development-category{padding:3px 6px;font-size:10px}
+.development-suggestion h3{font-size:15px;line-height:1.22;margin:3px 0}
+.development-suggestion .development-alternative-head p{font-size:11px;margin:0 0 4px;line-height:1.28}
+.development-suggestion .development-option-actions{margin:0;gap:7px;justify-content:flex-end;align-items:center}
+.development-option-actions .primary,.development-option-actions .secondary{font-size:11px;min-height:33px;padding:7px 9px;white-space:nowrap}
+@media(max-width:1050px){
+ .development-focus-copy{padding:15px}.development-evidence{padding:10px 15px}
+ .development-rail .development-step-copy{padding:10px}
+ .development-suggestion{grid-template-columns:minmax(0,1fr)}
+ .development-suggestion .development-option-actions{margin-left:69px;justify-content:flex-start}
+}
+@media(max-width:820px){
+ .development-path ol.development-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .development-rail .development-step:not(:last-child)::after{right:-11px}
+ .development-image .scene,.development-image .module-scene{max-height:175px}
+}
+@media(max-width:620px){
+ .development-basis{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px 10px;padding:10px}
+ .development-basis .secondary{grid-column:1/-1;justify-self:start}
+ .development-coverage{padding-right:10px;min-width:0}
+ .development-basis-copy p{font-size:11px}
+ .development-focus{grid-template-columns:1fr}
+ .development-focus-copy{padding:15px}.development-focus h2{font-size:29px}
+ .development-image{height:130px;border-left:0;border-top:1px solid var(--line)}
+ .development-image .scene,.development-image .module-scene{height:100px;max-width:190px}
+ .development-image figcaption{bottom:4px;font-size:9px}
+ .development-path ol.development-rail{grid-template-columns:1fr;gap:10px}
+ .development-rail .development-step{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:stretch}
+ .development-rail .development-step:not(:last-child)::after{top:auto;bottom:-10px;right:auto;left:calc(50% - 3px);transform:rotate(135deg)}
+ .development-step-visual{height:100%;min-height:112px;border-radius:10px 0 0 10px;border-bottom:0;border-right:1px solid var(--line)}
+ .development-step-scene{width:100%;max-height:95px}
+ .development-step-visual .development-number{width:23px;height:23px;font-size:11px;top:6px;left:6px}
+ .development-rail .development-step-copy{padding:11px;gap:0}
+ .development-rail .development-step-copy h3{font-size:15px}
+ .development-rail .development-step-copy p{font-size:12px}
+ .development-rail .development-step-copy details{margin-top:7px}
+ .development-path .development-section-title .development-total{display:none}
+ .development-suggestion{padding:10px}
+ .development-suggestion .development-option-actions{margin-left:69px}
+}
+@media(max-width:355px){.development-rail .development-step{grid-template-columns:84px minmax(0,1fr)}.development-suggestion .development-option-actions{margin-left:0}}
+@media(min-width:621px){.development-rail .development-step-visual{flex:0 0 112px}}

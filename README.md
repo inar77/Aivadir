@@ -23,7 +23,7 @@ Otwórz **[http://127.0.0.1:3000](http://127.0.0.1:3000)**. Skrypt nasłuchuje t
 
 ## Co wypróbować
 
-**Kierunek rozwoju** jest punktem wyjścia. Wybierz obszar, cel i dostępny czas, ewentualnie opisz sposób pracy. Python proponuje konkretne zadania i wskazuje podstawę propozycji: wyniki wykonanych prób, obszar do doskonalenia albo eksploracja na podstawie deklaracji. Możesz otworzyć ścieżkę dowolnej dostępnej propozycji: poznanie metody, wykonanie zadania, zastosowanie jej w innym przykładzie. Każdy krok ma konkretne kryterium wykonania. Samodzielnie wybierasz zadanie i dodajesz je do planu. Nie jest ono przypisywane automatycznie.
+**Kierunek rozwoju** jest punktem wyjścia. Wybierz obszar, cel i dostępny czas, ewentualnie opisz sposób pracy. Python proponuje konkretne zadania i wskazuje podstawę propozycji: wyniki wykonanych prób, obszar do doskonalenia albo eksploracja na podstawie deklaracji. Interaktywna mapa pokazuje wyłącznie dostępne kierunki oraz proporcje poprawnych, nietrafionych i pominiętych prób z odpowiedniego obszaru. Nie jest oceną osobowości. Wybierz na niej zadanie, aby otworzyć jego ścieżkę: poznanie metody, wykonanie zadania, zastosowanie jej w innym przykładzie. Każdy krok ma konkretne kryterium wykonania. Samodzielnie wybierasz zadanie i dodajesz je do planu. Nie jest ono przypisywane automatycznie.
 
 
 1. **Rozwiąż próbki pracy.** Zacznij od „Kontroli wymiaru” na stronie głównej, wybierz obszar albo przejdź pełną ścieżkę z ustawieniami czasu i warunków. Możesz pominąć zarówno samoopis, jak i dowolne zadanie. Bank zawiera 20 krótkich prób: rozpoznawanie przyczyn, dokładność, planowanie, przekazywanie informacji i myślenie techniczne.
@@ -78,6 +78,7 @@ python -m playwright install chromium
 python tests/browser_flow.py
 python tests/practice_browser.py
 python tests/development_browser.py
+python tests/visual_map_browser.py
 ```
 
 Skrypt sam podnosi i zamyka serwer lokalny. Możesz wskazać istniejącą przeglądarkę (`--chromium ŚCIEŻKA`) lub zachować zrzuty (`--screenshots ./zrzuty`).
