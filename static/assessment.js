@@ -7,6 +7,7 @@ let reportSequence = 0;
 let routeSkill = null;
 const assessment = el('assessment');
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const trialLabel = n => n+' '+({one:'próba',few:'próby',many:'prób',other:'próby'})[new Intl.PluralRules('pl').select(n)];
 const countAnswered = group => Object.values(group).filter(Number.isInteger).length;
 const skillSamples = id => Object.entries(questionBank.samples).filter(([,sample])=>sample.skill===id);
 const jumpArrow = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.6"/></svg>';
@@ -51,29 +52,31 @@ function showAssessmentIntro(focus=false){
  const active=Object.keys(assessmentAnswers.behavior).length||Object.keys(assessmentAnswers.samples).length;
  const sample=questionBank.samples.limits, plate=sample&&inspectionPlate(sample);
  assessment.innerHTML=`
- <div class="work-intro"><div class="work-copy"><div class="folio"><i aria-hidden="true"></i> Pracownia kompetencji</div>
- <h2 tabindex="-1" data-focus>Sprawdź się<br><em>w praktyce.</em></h2>
- <p>Wychwyć odchylenie w pomiarze, zaplanuj pracę albo przekaż sprawę następnej zmianie. Rozwiąż zadanie i zobacz, co warto przećwiczyć dalej.</p>
+ <article class="work-intro">
+ <div class="work-copy"><span class="hero-tag">Rozwój kompetencji</span>
+ <h2 tabindex="-1" data-focus>W jakich zadaniach<br>czujesz się najlepiej?</h2>
+ <p>Opisz swój sposób pracy, rozwiąż krótkie zadania i wybierz ćwiczenia, które chcesz wypróbować w praktyce.</p>
  <div class="actions"><button class="primary" data-assessment="begin">${active?'Kontynuuj ćwiczenia':'Rozpocznij ćwiczenia'} <span aria-hidden="true">→</span></button>
- <button class="text-btn" data-assessment="${active?'report':'example'}">${active?'Mój wynik':'Przykładowy wynik'}</button></div>
- </div>
- ${plate ? `<figure class="specimen"><div class="plate-head"><span>Próbka pracy</span><span class="plate-no">QC / 01</span></div>
- <h3>Kontrola wymiaru</h3><p>Wymagany wymiar: <b>${esc(plate.spec)}</b></p>
- ${plate.art}
- <figcaption><div><strong>${esc(sample.question)}</strong><small>${esc(plate.caption)}</small></div>
- <button class="plate-button" data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru">Spróbuj <span aria-hidden="true">${jumpArrow}</span></button></figcaption></figure>` :
- `<figure class="specimen generic-specimen"><div class="plate-head">Przykładowe stanowisko</div>${scene('line')}<figcaption>Analiza pracy linii</figcaption></figure>`}
- </div>
- <section class="atlas" aria-labelledby="atlas-title"><div class="atlas-head"><div class="eyebrow">Zakres ćwiczeń</div><h2 id="atlas-title">Od czego zaczniesz?</h2>
- <p>Możesz przejść całość albo wybrać jeden obszar. Samoopis mówi o Twoim sposobie pracy, a wynik dotyczy tylko wykonanych zadań.</p></div>
- <div class="atlas-rows">${skills.map(([id,cap],i)=>{
+ <button class="secondary" data-assessment="${active?'report':'example'}">${active?'Mój wynik':'Przykładowy wynik'}</button></div>
+ <div class="intro-stats"><span><b>${skills.length}</b> obszarów</span><span><b>${countAnswered(assessmentAnswers.samples)} / ${n}</b> wykonanych prób</span><span>W Twoim tempie</span></div>
+ </div><div class="hero-scene art"><span class="scene-caption">Stanowisko przykładowe · analiza procesu</span>${scene('line')}</div>
+ </article>
+ <section class="atlas" aria-labelledby="atlas-title"><div class="atlas-head"><div><h2 id="atlas-title">Od czego zaczniesz?</h2>
+ <p>Wybierz obszar lub przejdź całą ścieżkę.</p></div><div class="atlas-total">${trialLabel(n)} · ${skills.length} obszarów</div></div>
+ <div class="atlas-rows">${skills.map(([id,cap])=>{
   const items=skillSamples(id);
   const done=items.filter(([sid])=>Number.isInteger(assessmentAnswers.samples[sid])).length;
-  return `<button class="atlas-row" data-track="${esc(id)}"><span class="atlas-no" aria-hidden="true">${String(i+1).padStart(2,'0')}</span>
-  <span class="atlas-text"><b>${esc(cap.label)}</b><small>${esc(introTitles[id] || cap.behavior)}</small></span>
-  <span class="atlas-meta">${done ? `Wykonano ${done}/${items.length}` : `Próby: ${items.length}`}</span><span class="atlas-arrow" aria-hidden="true">${jumpArrow}</span></button>`;
+  return `<button class="atlas-row" data-track="${esc(id)}"><span class="module-art">${capabilityArt(id)}</span>
+  <span class="atlas-text"><b>${esc(cap.label)}</b><small>${esc(introTitles[id] || cap.behavior)}</small>
+  <span class="module-progress"><span class="module-marks" aria-hidden="true">${items.map((_,i)=>`<i class="${i<done?'done':''}"></i>`).join('')}</span>
+  <span class="atlas-meta">${done ? `${done}/${items.length} wykonano` : `${trialLabel(items.length)}`}</span></span></span><span class="atlas-arrow" aria-hidden="true">${jumpArrow}</span></button>`;
  }).join('')}</div></section>
- <div class="bank-note">Dostępne próby: <b>${n}</b>. Pominięte zadania nie obniżają wyniku.</div>`;
+ ${plate ? `<figure class="specimen"><figcaption class="specimen-copy"><div class="plate-head"><span>Próba na początek</span><span class="plate-no">QC / 01</span></div>
+ <h3>Kontrola wymiaru</h3><p>Wymagany wymiar: <b>${esc(plate.spec)}</b></p>
+ <div class="specimen-caption"><div><strong>${esc(sample.question)}</strong><small>${esc(plate.caption)}</small></div>
+ <button class="primary plate-button" data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru">Spróbuj <span aria-hidden="true">${jumpArrow}</span></button></div></figcaption>
+ <div class="specimen-drawing">${plate.art}</div></figure>` : ''}
+ <div class="bank-note"><span class="info-mark" aria-hidden="true">i</span><span>Samoopis opisuje Twój sposób pracy. Wyniki dotyczą tylko wykonanych prób; pominięte zadania nie obniżają wyniku.</span></div>`;
  if(focus)questionFocus();
 }
 
@@ -176,12 +179,13 @@ async function showAssessmentReport(example=false){
   const history=receipt?`<button class="secondary" data-action-save ${receipt.alreadySaved?'disabled':''}>${receipt.alreadySaved?'Zapisano w historii':receipt.earlierSnapshot?'Zapisz aktualne podsumowanie':'Zapisz tę próbę w historii'}</button><span class="sr-only" data-save-message role="status"></span>`:'';
   assessment.innerHTML=`<section class="report-sheet"><div class="report-intro"><div><div class="folio"><i aria-hidden="true"></i> ${example?'Raport przykładowy':'Twój raport'}</div>
   <h2 data-focus tabindex="-1">${attempted?'Co pokazały próby?':'Nie ma jeszcze wyników prób.'}</h2>
-  <p>${attempted?'To wynik konkretnych ćwiczeń, nie ocena Twojej osobowości. Sprawdź rozwiązania i wybierz zadanie do dalszej pracy.':'Samoopis nie zastępuje próby. Brak odpowiedzi nie oznacza braku umiejętności. Możesz wykonać jedno zadanie na początek.'}</p>
+  <p>${attempted?'Wynik wykonanych ćwiczeń. Sprawdź rozwiązania i wybierz kolejny krok. Nie jest to ocena osobowości.':'Samoopis nie zastępuje próby. Brak odpowiedzi nie oznacza braku umiejętności. Możesz wykonać jedno zadanie na początek.'}</p>
   </div><div class="coverage-stamp"><b>${esc(attempted)} <span>/ ${esc(total)}</span></b><small>wykonane próby</small></div></div>
   <div class="report-controls">${example?`<button class="primary" data-assessment="begin">${countAnswered(assessmentAnswers.samples)||countAnswered(assessmentAnswers.behavior)?'Wróć do mojej próby':'Rozpocznij własną próbę'}</button>`:`<button class="primary" data-assessment="begin">${attempted===total?'Przejrzyj odpowiedzi':'Wróć do ćwiczeń'}</button>${history}
   <button class="text-btn" data-assessment="revise">Zmień odpowiedzi</button><button class="text-btn" data-assessment="new">Nowa próba</button>`}</div>
   <div class="evidence-head"><h3>Próby i samoopis</h3><span>Udzielone samoopisy: ${selfCount}/${order.length}</span></div>
   <ul class="evidence-rows">${rows.map(skillCard).join('')}</ul>
+  <div class="marks-legend" aria-label="Legenda znaczników"><span><i class="correct" aria-hidden="true"></i> Trafna odpowiedź</span><span><i class="reviewed" aria-hidden="true"></i> Do przećwiczenia</span><span><i aria-hidden="true"></i> Brak próby</span></div>
   ${report.review.length?`<details class="assessment-review"><summary>Sprawdź rozwiązania prób (${report.review.length})</summary><ol>${report.review.map(item=>`<li><b>${esc(item.question)}</b><small>${item.correct?'Trafna odpowiedź':'Do przećwiczenia'}: ${esc(item.choice)}</small><p>${esc(item.explanation)}</p></li>`).join('')}</ol></details>`:''}</section>
   <section class="duty-section"><div class="eyebrow">Twój kolejny krok</div><h2>Ćwiczenia do wyboru</h2>
   ${selection.length?`<p>To propozycje, nie przydział. Ty decydujesz, czy dodać zadanie do swojego planu.</p>${dutyCard(selection[0],example)}

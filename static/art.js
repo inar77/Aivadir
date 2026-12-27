@@ -78,13 +78,47 @@ function inspectionPlate(sample){
  const labels=[min,low,centre,high,max].map(v=>`<text x="${pos(v)}" y="169" text-anchor="middle">${num(v)}</text>`).join('');
  const ticks=Array.from({length:21},(_,i)=>`<path d="M${60+i*20.15},121v${i%2===0?13:7}"/>`).join('');
  const art=`<svg class="inspection-plate" viewBox="0 0 530 201" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
- <g stroke="#858a85" fill="none" stroke-width="1"><path d="M31 19v13m-7-6h14m455-7v13m-7-6h14M31 169v13m-7-6h14m455-7v13m-7-6h14"/></g>
- <path d="M${pos(low)} 99H${pos(high)}v37H${pos(low)}z" fill="#454f44"/>
- <g stroke="#c0c6b8" fill="none" stroke-width="1.2"><path d="M60 121H463"/>${ticks}</g>
- <g class="scale-labels" fill="#e1e4dc" font-family="ui-monospace,monospace" font-size="12">${labels}</g>
- <g fill="none" stroke="#bcc3b3" stroke-width="1" stroke-dasharray="3 4"><path d="M${pos(low)} 74V151 M${pos(high)} 74V151"/></g>
+ <g stroke="#8aa5bd" fill="none" stroke-width="1"><path d="M31 19v13m-7-6h14m455-7v13m-7-6h14M31 169v13m-7-6h14m455-7v13m-7-6h14"/></g>
+ <path d="M${pos(low)} 99H${pos(high)}v37H${pos(low)}z" fill="#dceaf6"/>
+ <g stroke="#526f89" fill="none" stroke-width="1.2"><path d="M60 121H463"/>${ticks}</g>
+ <g class="scale-labels" fill="#192f45" font-family="ui-monospace,monospace" font-size="12">${labels}</g>
+ <g fill="none" stroke="#6d8ca8" stroke-width="1" stroke-dasharray="3 4"><path d="M${pos(low)} 74V151 M${pos(high)} 74V151"/></g>
  <g font-family="ui-monospace,monospace" font-size="15" font-weight="600" text-anchor="middle">
- ${entries.map(([v,n])=>`<g transform="translate(${pos(n)} 0)"><path d="M0 64v35" fill="none" stroke="#eac9a7" stroke-width="1.5"/><path d="m-4.5 98 4.5 7 4.5-7" fill="#dfa47c"/><circle cy="52" r="13" fill="#292e2a" stroke="#bca38a"/><text y="57" fill="#f3e7d8">${v}</text></g>`).join('')}
+ ${entries.map(([v,n])=>`<g transform="translate(${pos(n)} 0)"><path d="M0 64v35" fill="none" stroke="#9c481e" stroke-width="1.5"/><path d="m-4.5 98 4.5 7 4.5-7" fill="#d75022"/><circle cy="52" r="13" fill="#192f45" stroke="#a0b7cb"/><text y="57" fill="#f8fbff">${v}</text></g>`).join('')}
  </g></svg>`;
  return {art,spec:spec[0],caption:entries.map(([label,value])=>label+' '+num(value)).join(' · ')+' mm'};
+}
+
+// Five purpose-made workshop illustrations in the original orthographic
+// navy / steel / safety-orange style. Geometry, not pictogram libraries.
+function capabilityArt(key){
+ const ink='#192f45',steel='#a8c0d7',dark='#527495',pale='#edf4f8',mid='#d7e5ef',orange='#fc6736';
+ const start='<svg class="module-scene" viewBox="0 0 240 147" aria-hidden="true" focusable="false"><g stroke="'+ink+'" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">';
+ const end='</g></svg>';
+ const plate='<path d="M22 98 103 58 221 98 142 138Z" fill="'+mid+'"/><path d="M22 98v7l120 40v-7Z" fill="'+steel+'"/><path d="M142 138v7l79-40v-7Z" fill="'+dark+'"/><path d="m43 105 81-40m-59 47 81-40m-59 47 81-40m-59 47 81-40" fill="none" stroke="#92aec6" stroke-width="1"/>';
+ if(key==='diagnosis'){
+  // Keep the familiar industrial robot, now as a smaller module picture.
+  return scene('line').replace('class="scene"','class="module-scene"');
+ }
+ if(key==='precision'){
+  // Thickness inspection: a calibrated scale, opposing jaws and part.
+  const graduations=Array.from({length:15},(_,i)=>'<path d="M'+(45+i*9)+' 53v'+(i%5===0?10:5)+'" stroke="'+dark+'"/>').join('');
+  return start+plate+'<path d="m134 82 24-12 44 14-24 13Z" fill="'+pale+'"/><path d="M134 82v24l44 14V97Z" fill="'+steel+'"/><path d="m178 97 24-13v23l-24 13Z" fill="'+dark+'"/><path d="M34 41h173v28H79v40H58V67H34Z" fill="'+pale+'"/><path d="M79 69h8v36l-8 4Z" fill="'+steel+'"/><path d="M34 41l7-7h173l-7 7Z" fill="'+mid+'"/><path d="M207 41l7-7v30l-7 5Z" fill="'+dark+'"/>'+graduations+'<path d="M112 35h53v44h-3v37h-21V79h-29Z" fill="'+steel+'"/><path d="M141 79h21v37h-21" fill="'+pale+'"/><rect x="121" y="46" width="36" height="22" rx="2" fill="'+ink+'"/><text x="139" y="61" fill="#d0e6f4" stroke="none" font-family="monospace" font-size="12" text-anchor="middle">12.00</text><path d="m93 90 23 0m-4-4 4 4-4 4" stroke="'+orange+'" stroke-width="3" fill="none"/><circle cx="158" cy="75" r="3" fill="'+orange+'"/>'+end;
+ }
+ if(key==='planning'){
+  return start+plate+'<path d="M43 37 165 17l30 19-30 20-122 17z" fill="'+pale+'"/><path d="M43 37v71l122-20V17z" fill="'+mid+'"/><path d="M165 17l9 5v67l-9-1Z" fill="'+dark+'"/><path d="m43 37 122-20m-82 14v68m39-75v70" stroke="'+dark+'" fill="none"/><path d="m51 49 24-4v12l-24 4z" fill="'+orange+'"/><path d="m92 65 23-5v12l-23 4z" fill="'+steel+'"/><path d="m130 77 25-4v12l-25 4z" fill="'+steel+'"/><path d="m72 54 14-2v18l6-1m21 0 9-2v16l8-2" stroke="'+ink+'" fill="none"/><path d="m51 65 24-4v11l-24 4z" fill="'+steel+'"/><path d="m92 41 23-5v12l-23 4z" fill="'+pale+'"/><path d="m130 48 25-4v11l-25 4z" fill="'+pale+'"/><path d="m181 99 30-14v13l-30 15z" fill="'+orange+'"/>'+end;
+ }
+ if(key==='handover'){
+  // Raised angled clipboard, paper under a spring clip; a pencil along
+  // the lower edge completes a distinctive physical handover workstation.
+  const corners='M52 93 118 16 195 52 130 127Z';
+  const base='<path d="'+corners+'" fill="'+steel+'"/><path d="M52 93v6l78 35v-7Z" fill="'+dark+'"/><path d="M130 127v7l65-76v-6Z" fill="'+dark+'"/>';
+  const sheet='<path d="M60 91 120 22 185 52 126 116Z" fill="'+pale+'"/><path d="m140 94 13-15-1 14-13 12" fill="'+mid+'"/>';
+  const clamp='<path d="m112 28 14-16 29 13-14 16Z" fill="'+dark+'"/><path d="m119 24 6-7 22 10-6 7Z" fill="'+orange+'"/>';
+  const rows='<path d="m112 41 36 16m-54-3 43 20m-53-8 43 20m-53-8 43 20m-45-6 31 14" stroke="'+dark+'" fill="none" stroke-width="1.1"/><path d="m101 41 7 3-6 7-7-3Z M90 54l7 3-6 7-7-3Z M80 66l7 3-6 7-7-3Z" fill="white"/><path d="m102 46 2 3 6-7m-17 18 2 3 6-7" fill="none" stroke="'+orange+'" stroke-width="2.4"/>';
+  const pencil='<path d="m161 113 39-45 5 2-38 46Z" fill="'+orange+'"/><path d="m161 113 6 3-10 5Z" fill="'+pale+'"/><path d="m157 121 3-5 2 2Z" fill="'+ink+'"/>';
+  return start+plate+base+sheet+clamp+rows+pencil+end;
+ }
+ if(key==='systems') return scene('solar').replace('class="scene"','class="module-scene"');
+ return scene('line').replace('class="scene"','class="module-scene"');
 }
