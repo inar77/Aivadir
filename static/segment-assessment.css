@@ -216,3 +216,113 @@ body:has(#assessment:not([hidden]) .assessment-segment){background:#f4f4f0;color
  .assessment-segment .sample-scroll :is(td,th){font-size:14px}
  .assessment-segment .sample-scroll thead th{font-size:12px}
 }
+
+/* The working sheet is the visual. It contains the bank's source values,
+   never a decorative dashboard, score, or drawing scaled to an answer. */
+#assessment .assessment-data .assessment-data-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#assessment .assessment-data [hidden]{display:none!important}
+#assessment .as-source-toggle{display:inline-flex;align-items:center;border-bottom:1px solid #d6cdbd;gap:1px}
+#assessment .as-source-toggle button,#assessment .as-link{font:inherit;font-weight:650;font-size:13px;color:#62594e;min-height:44px;background:transparent;border:0;border-radius:0;padding:5px 9px;min-width:0}
+#assessment .as-source-toggle button[aria-pressed=true]{color:#894526;box-shadow:inset 0 -2px #a65435}
+#assessment .as-plate{border:1px solid #dbd3c3;background:#f5f0e4;color:#373a32;min-width:0;padding:12px clamp(8px,2vw,20px)}
+#assessment .as-specimens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+#assessment .as-specimens figure,#assessment .as-documents figure{display:grid;gap:0;justify-items:center;min-width:0;margin:0;padding:4px 2px}
+#assessment .as-specimens figure+figure,#assessment .as-documents figure+figure{border-left:1px solid #d6cdbd}
+#assessment .as-part-print{display:block;width:100%;max-width:160px;height:auto}
+#assessment .as-specimens figcaption,#assessment .as-documents figcaption{display:grid;gap:2px;justify-items:center;line-height:1.25;color:#3b4036}
+#assessment .as-specimens figcaption span,#assessment .as-documents figcaption span{font-size:12px;color:#61594d}
+#assessment .as-specimens figcaption b,#assessment .as-documents figcaption b{font-variant-numeric:tabular-nums;font-weight:650;font-size:clamp(14px,1.15vw,19px);white-space:nowrap}
+#assessment .as-caption{margin:12px 0 0;padding-top:7px;border-top:1px solid #d6cdbd;font-size:12px;line-height:1.4;color:#665d50}
+#assessment .as-documents{display:grid;grid-template-columns:1fr 1fr}
+#assessment .as-documents svg{width:63px;height:63px}
+#assessment .as-plot-key{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:12px;color:#514e43;margin-bottom:8px}
+#assessment .as-plot-key span{display:inline-flex;align-items:center;gap:5px}
+#assessment .as-plot-key i{display:inline-block;width:15px;height:3px;background:#645e51;border-radius:3px}
+#assessment .as-plot-key [data-series="1"]{background:transparent;height:7px;border-block:2px solid #a35436}
+#assessment .as-plot-row{display:grid;grid-template-columns:minmax(62px,.34fr) minmax(0,1fr);align-items:center;gap:10px;padding:8px 0;border-top:1px solid #d6cdbd}
+#assessment .as-plot-name{font-size:13px;line-height:1.35;font-weight:620;color:#393d34}
+#assessment .as-plot-name small,#assessment .as-ledger dd small{display:block;font-weight:500;line-height:1.3;font-size:11.5px;color:#655d51}
+#assessment .as-plot-samples{display:grid;gap:4px}
+#assessment .as-plot-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,auto);align-items:center;gap:8px}
+#assessment .as-plot-line b{font-size:12px;font-variant-numeric:tabular-nums;line-height:1.2;color:#393d34}
+#assessment .as-plot-rule{display:block;position:relative;height:9px;border-left:1px solid #8a8171;background:transparent}
+#assessment .as-plot-rule:before{content:"";position:absolute;inset:auto 0 3px;border-top:1px dotted #bdb1a0}
+#assessment .as-plot-rule i{position:absolute;left:0;bottom:2px;height:3px;background:#686053;border-radius:0 2px 2px}
+#assessment .as-plot-rule [data-series="1"]{height:7px;background:transparent;bottom:0;border-block:2px solid #9a5137}
+#assessment .as-ledger-top{display:flex;gap:7px;align-items:center;font-size:15px;font-weight:650;color:#4b4c42;margin-bottom:5px}
+#assessment .as-ledger-top svg{width:34px;height:34px}
+#assessment .as-ledger dl{margin:0}
+#assessment .as-ledger dl>div{display:grid;grid-template-columns:minmax(60px,.6fr) minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #d6cdbd}
+#assessment .as-ledger dt{font-weight:620;color:#383c33}
+#assessment .as-ledger dd,#assessment .as-ledger dt{font-size:14px;line-height:1.4;margin:0}
+#assessment .as-ledger dd{display:grid;gap:4px;color:#514e43}
+#assessment .as-skill-stats{margin-top:7px}
+#assessment .as-skill-stats>div{display:flex;align-items:baseline;gap:3px;flex-wrap:wrap;padding:6px 4px 6px 0}
+#assessment .as-skill-stats>div+div{padding-left:6px}
+#assessment .as-skill-stats b{font-size:15px}
+#assessment .as-skill-stats span{font-size:11.5px}
+#assessment .as-case-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;margin:9px 0 7px}
+#assessment .as-case-list button{display:flex;align-items:center;gap:5px;line-height:1.3;min-height:44px;padding:5px 4px;text-align:left;border:0;border-bottom:1px solid #d9d3c7;border-radius:0;background:transparent;color:#4d5145;font-size:12.5px;font-weight:550}
+#assessment .as-case-list button[aria-pressed=true]{border-bottom:2px solid #a75537;color:#7e3c28;background:#f4ede0}
+#assessment .as-case-dot{font:700 13px/1 system-ui;flex:none;color:#645e53}
+#assessment .as-case-dot.correct{color:#3f6653}
+#assessment .as-case-dot.reviewed{color:#91442f}
+#assessment .as-case-question{margin:8px 0 2px;font:550 16px/1.26 var(--b-serif,Georgia,serif);color:#35392f}
+#assessment .as-case-choice,#assessment .as-case-explain p,#assessment .as-self-note p{font-size:13px;line-height:1.45;margin:4px 0;color:#494c43}
+#assessment .as-case-explain,#assessment .as-self-note{margin:5px 0;padding:0;border:0}
+#assessment .as-case-explain summary,#assessment .as-self-note summary{font-size:12.5px;color:#5e574c;cursor:pointer;min-height:28px;display:list-item;padding:4px 0}
+#assessment .as-link{color:#8e482f;text-align:left;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+#assessment .as-self-note{border-top:1px solid #d6cdbd;padding-top:4px}
+#assessment .report-skill-detail .report-skill-start{margin-top:3px}
+#assessment .as-empty-caption{font-size:12px;line-height:1.4;margin:6px 0}
+@media(min-width:1200px){
+ #assessment .assessment-evidence-layout{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr) minmax(0,.86fr)}
+}
+@media(max-width:540px){
+ #assessment .as-plate{padding:9px 8px}
+ #assessment .as-specimens figcaption b{font-size:14px}
+}
+#assessment .as-plot-line{grid-template-columns:minmax(0,1fr) var(--reading-width,6ch)}
+#assessment .as-flow-figure svg{width:100%;height:auto;max-height:134px;display:block}
+#assessment .as-flow-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #d6cdbd;padding-top:7px}
+#assessment .as-flow-readings>div{display:flex;align-items:baseline;gap:6px;justify-content:center;flex-wrap:wrap}
+#assessment .as-flow-readings>div+div{border-left:1px solid #d6cdbd}
+#assessment .as-flow-readings span,#assessment .as-branch-head{font-size:12px;color:#625b50}
+#assessment .as-flow-readings b{font-size:16px;font-variant-numeric:tabular-nums;color:#383c33}
+#assessment .as-branch-head{display:grid;grid-template-columns:1fr 1.3fr;gap:28px;font-weight:650;padding-bottom:7px}
+#assessment .as-branch-rows>div{display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(0,1.3fr);gap:8px;align-items:center;padding:11px 0;border-top:1px solid #d6cdbd;font-size:14px;line-height:1.35;color:#3b4035}
+#assessment .as-branch-rows i{font-style:normal;color:#884d37}
+#assessment .as-specimens .as-choice-specimen{display:grid;align-content:end;align-items:end;justify-items:center;min-height:44px;background:transparent;color:#383c33;padding:3px 4px 7px;border:0;border-bottom:2px solid transparent;border-radius:0;font:inherit;cursor:pointer}
+#assessment .as-choice-specimen+.as-choice-specimen{border-left:1px solid #d6cdbd}
+#assessment .as-specimens .as-choice-specimen:hover{background:#eee5d3}
+#assessment .as-specimens .as-choice-specimen[aria-pressed=true]{background:#eae0cb;border-bottom-color:#945335}
+#assessment .as-spec-caption{display:grid;justify-items:center;gap:2px;line-height:1.26}
+#assessment .as-spec-caption>span{font-size:12px;color:#62594c}
+#assessment .as-spec-caption>b{font-size:clamp(14px,1.15vw,19px);font-weight:680;white-space:nowrap;font-variant-numeric:tabular-nums}
+#assessment .as-skill-stats>div{display:grid;align-content:start;gap:2px}
+#assessment .as-skill-stats>div b{grid-row:2}
+#assessment .as-skill-stats span:first-letter{text-transform:uppercase}
+@media(max-width:600px){
+ #assessment .question-sheet:has(.as-dimension-plate) .assessment-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ #assessment .question-sheet:has(.as-dimension-plate) .assessment-options .assessment-option{margin:0;gap:8px;align-items:center;min-height:44px;padding:8px}
+ #assessment .question-sheet:has(.as-dimension-plate) .assessment-options input{margin:0}
+}
+#assessment .as-plot-row.as-plot-pick{width:100%;margin:0;border:0;border-top:1px solid #d6cdbd;border-bottom:2px solid transparent;border-radius:0;text-align:left;background:transparent;padding:8px 3px;box-shadow:none;cursor:pointer;min-height:44px}
+#assessment .as-plot-row.as-plot-pick:hover{background:#eee5d3}
+#assessment .as-plot-row.as-plot-pick[aria-pressed=true]{background:#eae0cb;border-bottom-color:#945335}
+#assessment .assessment-progress .as-task-return{background:transparent;border:0;border-right:1px solid #d6cdbd;border-radius:0;color:#88472d;font:inherit;font-weight:650;font-size:13px;margin:0 10px 0 0;padding:4px 10px 4px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#assessment .assessment-progress:has(.as-task-return){flex-wrap:wrap}
+@media(min-width:700px) and (max-width:850px){
+ #assessment .question-sheet:has(.as-dimension-plate) .assessment-question-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,.88fr);gap:14px}
+ #assessment .question-sheet:has(.as-dimension-plate) .assessment-data{border-bottom:0;border-right:1px solid #d6cdbd;padding:10px 14px 12px 0}
+ #assessment .question-sheet:has(.as-dimension-plate) .assessment-options{margin:0;padding:15px 0 0}
+}
+@media(max-width:600px){
+ #assessment .report-segment .evidence-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;padding:5px 0}
+ #assessment .report-segment .report-skill-choice{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:4px;align-content:center;padding:6px 7px;min-height:54px}
+ #assessment .report-segment .report-skill-label{font-size:12.5px;line-height:1.25}
+ #assessment .report-segment .evidence-mark{justify-items:start}
+ #assessment .report-segment .evidence-mark small,#assessment .report-segment .report-skill-arrow{display:none}
+ #assessment .report-segment .sample-marks i{width:12px;height:12px;font-size:10px}
+ #assessment .report-segment .evidence-row:last-child{border-bottom:1px solid var(--guide-line)}
+}

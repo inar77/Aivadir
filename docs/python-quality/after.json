@@ -1,0 +1,113 @@
+{
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "local_max_file_bytes": 441773,
+  "request_limit": 524288,
+  "results": [
+    {
+      "name": "study_week exact 8×7, generous capacities/all eligible",
+      "n": 30,
+      "median_ms": 24.219,
+      "p95_ms": 35.711,
+      "peak_traced_kib": 260.2
+    },
+    {
+      "name": "learning_progress complete five areas + 8 tasks",
+      "n": 120,
+      "median_ms": 0.056,
+      "p95_ms": 0.087,
+      "peak_traced_kib": 15.4
+    },
+    {
+      "name": "casebook all 15 prompts + 15 successful checks per iteration",
+      "n": 30,
+      "median_ms": 0.999,
+      "p95_ms": 1.191,
+      "peak_traced_kib": 36.8
+    },
+    {
+      "name": "journal v3 maximum escaped local file, parse/upgrade",
+      "n": 10,
+      "median_ms": 7.357,
+      "p95_ms": 10.69,
+      "peak_traced_kib": 966.8
+    },
+    {
+      "name": "journal v3 minimal restore projection, validated model",
+      "n": 120,
+      "median_ms": 0.019,
+      "p95_ms": 0.022,
+      "peak_traced_kib": 12.3
+    },
+    {
+      "name": "verify_revision source fingerprint (normally startup only)",
+      "n": 10,
+      "median_ms": 5.957,
+      "p95_ms": 6.369,
+      "peak_traced_kib": 810.5
+    },
+    {
+      "name": "HTTP TestClient /api/study-week, typical request",
+      "n": 30,
+      "median_ms": 0.693,
+      "p95_ms": 1.796,
+      "peak_traced_kib": 45.6
+    },
+    {
+      "name": "HTTP TestClient /api/study-week, 512KiB padded valid",
+      "n": 10,
+      "median_ms": 1.223,
+      "p95_ms": 1.338,
+      "peak_traced_kib": 1056.6
+    },
+    {
+      "name": "HTTP TestClient /api/learning-progress, typical request",
+      "n": 30,
+      "median_ms": 0.658,
+      "p95_ms": 1.145,
+      "peak_traced_kib": 49.7
+    },
+    {
+      "name": "HTTP TestClient /api/learning-progress, 512KiB padded valid",
+      "n": 10,
+      "median_ms": 1.614,
+      "p95_ms": 4.593,
+      "peak_traced_kib": 1056.1
+    },
+    {
+      "name": "HTTP TestClient /api/plan/restore-v3, typical request",
+      "n": 30,
+      "median_ms": 0.767,
+      "p95_ms": 1.097,
+      "peak_traced_kib": 45.9
+    },
+    {
+      "name": "HTTP TestClient /api/plan/restore-v3, 512KiB padded valid",
+      "n": 10,
+      "median_ms": 1.439,
+      "p95_ms": 1.673,
+      "peak_traced_kib": 1057.9
+    },
+    {
+      "name": "HTTP TestClient /api/casebook/weigh/check, typical request",
+      "n": 30,
+      "median_ms": 0.792,
+      "p95_ms": 1.14,
+      "peak_traced_kib": 47.5
+    },
+    {
+      "name": "HTTP TestClient /api/casebook/weigh/check, 512KiB padded valid",
+      "n": 10,
+      "median_ms": 1.432,
+      "p95_ms": 3.141,
+      "peak_traced_kib": 1059.1
+    },
+    {
+      "name": "HTTP TestClient progress, 413922B with 25000 unknown keys (invalid)",
+      "n": 3,
+      "median_ms": 4.042,
+      "p95_ms": 4.129,
+      "peak_traced_kib": 4239.5
+    }
+  ]
+}

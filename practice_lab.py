@@ -1,19 +1,21 @@
 """Independent, stateless practice. The only data here are fictional examples."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
+from bounded_record import BoundedRecord
 
 # Increment for any change to a scenario, choice ordering, or correct answer.
-VERSION = 'practice-v1'
+PracticeVersion = Literal['practice-v1', 'practice-v2']
+VERSION: PracticeVersion = 'practice-v1'
+REVISION: PracticeVersion = 'practice-v2'
 Skill = Literal['diagnosis', 'precision', 'planning', 'handover', 'systems']
 
 
-class PracticeAnswer(BaseModel):
-    model_config = ConfigDict(strict=True, extra='forbid')
+class PracticeAnswer(BoundedRecord):
     variant: int = Field(ge=0, le=2)
     choice: int = Field(ge=0, le=2)
-    version: Literal['practice-v1']
+    version: PracticeVersion
 
 
 class PracticeMetadata(BaseModel):
@@ -25,7 +27,7 @@ class PracticeMetadata(BaseModel):
 
 
 class PracticeCatalog(BaseModel):
-    version: str
+    version: PracticeVersion
     exercises: list[PracticeMetadata]
 
 
@@ -40,14 +42,14 @@ class PracticePrompt(BaseModel):
     rows: list[list[str]]
     question: str
     choices: list[str]
-    version: str
+    version: PracticeVersion
 
 
 class PracticeFeedback(BaseModel):
     correct: bool
     explanation: str
     correct_choice: int
-    version: str
+    version: PracticeVersion
 
 
 @dataclass(frozen=True)
@@ -238,22 +240,93 @@ EXERCISES = {
 }
 
 
-def practice_catalog() -> PracticeCatalog:
-    return PracticeCatalog(version=VERSION, exercises=[PracticeMetadata(
+def _revised_handover() -> tuple[Variant, Variant, Variant]:
+    # Each note preserves comparable structure and participants. An answer
+    # must be checked against the actual recorded state, not sheer verbosity.
+    a, b, c = EXERCISES['handover-check'].variants
+    return (
+        replace(a, choices=(
+            '„Dokument: 40; liczenie: 38. Przyjęcia: do 14:30 wpisać w karcie potwierdzony brak 2 sztuk.”',
+            '„Dokument: 40; liczenie: 38. Przyjęcia: do 14:30 ponownie policzyć i wpisać wynik w karcie.”',
+            '„Dokument: 40; liczenie: 38. Przyjęcia: do 14:30 zapisać w karcie 38 jako ostateczny stan.”',
+        ), correct=1),
+        replace(b, choices=(
+            '„Wersja 3 obowiązuje; wersja 2 jest poprzednia. Zespół dokumentacji: do 10:00 uzupełnić akceptację 3.”',
+            '„Wersja 2 obowiązuje; wersja 3 jest projektem. Zespół dokumentacji: do 10:00 wdrożyć wersję 3.”',
+            '„Wersja 2 obowiązuje; wersja 3 jest projektem. Zespół dokumentacji: do 10:00 zweryfikować 3.”',
+        ), correct=2),
+        replace(c, choices=(
+            '„Rejestracja i oznaczenie potwierdzone. Stanowisko kontroli: do 11:15 zamknąć wpis rejestracji.”',
+            '„Rejestracja potwierdzona; kontrola otwarta. Stanowisko kontroli: do 11:15 sprawdzić oznaczenie.”',
+            '„Rejestracja potwierdzona; oznaczenie błędne. Stanowisko kontroli: do 11:15 wpisać błąd oznaczenia.”',
+        ), correct=1),
+    )
+
+
+# v1 generators, source data, ordering and results stay frozen. Edition 2 is a
+# separate immutable teaching catalog with the same five durable family IDs.
+# For the first three families, two examples still consolidate the same
+# original skill; the third changes the reasoning boundary, not just position.
+EXERCISES_V2 = {
+    'diagnosis-delay': replace(EXERCISES['diagnosis-delay'], variants=(
+        *EXERCISES['diagnosis-delay'].variants[:2],
+        # The largest single overrun (Przekazanie) does not give the largest
+        # aggregate change; faster second measurements affect the sum.
+        diagnosis('kompletacji materiałów', ((6, 9, 5), (5, 9, 9), (3, 10, 2))),
+    )),
+    'precision-pieces': replace(EXERCISES['precision-pieces'], variants=(
+        *EXERCISES['precision-pieces'].variants[:2],
+        # Lower limit breached, another row still exactly at upper boundary.
+        precision(25, 5, ((12, 328, 35), (8, 232, 30), (10, 285, 30))),
+    )),
+    'planning-slots': replace(EXERCISES['planning-slots'], variants=(
+        *EXERCISES['planning-slots'].variants[:2],
+        # An early window is too short after readiness; a later one is too
+        # late despite its long nominal duration. Middle fits exactly.
+        planning(13*60+15, 25, 14*60, ((13*60+5, 13*60+35), (13*60+30, 13*60+55), (13*60+40, 14*60+20))),
+    )),
+    'handover-check': replace(EXERCISES['handover-check'], variants=_revised_handover()),
+    'systems-flow': replace(EXERCISES['systems-flow'], variants=(
+        # Plausible alternatives: the penultimate state, or an erroneous
+        # sum of all capacities even when there are not enough parcels.
+        systems(3, ((2, 8), (9, 4), (3, 4)), (5, 4, 1)),
+        systems(4, ((1, 6), (7, 2), (6, 3)), (7, 8, 5)),
+        systems(5, ((5, 3), (2, 12), (8, 2)), (3, 0, 6)),
+    )),
+}
+
+
+def practice_version(edition: int) -> PracticeVersion:
+    if edition == 1:
+        return VERSION
+    if edition == 2:
+        return REVISION
+    raise ValueError('Nieznana edycja ćwiczeń.')
+
+
+def _edition_items(edition: int) -> dict[str, Exercise]:
+    return EXERCISES if practice_version(edition) == VERSION else EXERCISES_V2
+
+
+def practice_catalog(edition: int = 1) -> PracticeCatalog:
+    return PracticeCatalog(version=practice_version(edition), exercises=[PracticeMetadata(
         id=key, skill=item.skill, title=item.title, summary=item.summary, variants=len(item.variants),
-    ) for key, item in EXERCISES.items()])
+    ) for key, item in _edition_items(edition).items()])
 
 
-def practice_prompt(id: str, variant: int) -> PracticePrompt:
-    item = EXERCISES[id]
+def practice_prompt(id: str, variant: int, edition: int = 1) -> PracticePrompt:
+    item = _edition_items(edition)[id]
     entry = item.variants[variant]
     # Explicit public projection, not a serialization of the private answer key.
     return PracticePrompt(id=id, skill=item.skill, title=item.title, variant=variant, variants=len(item.variants),
                           scenario=entry.scenario, columns=list(entry.columns), rows=[list(r) for r in entry.rows],
-                          question=entry.question, choices=list(entry.choices), version=VERSION)
+                          question=entry.question, choices=list(entry.choices), version=practice_version(edition))
 
 
-def practice_feedback(id: str, answer: PracticeAnswer) -> PracticeFeedback:
-    entry = EXERCISES[id].variants[answer.variant]
+def practice_feedback(id: str, answer: PracticeAnswer, edition: int = 1) -> PracticeFeedback:
+    version = practice_version(edition)
+    if answer.version != version:
+        raise ValueError('Niezgodna rewizja ćwiczenia.')
+    entry = _edition_items(edition)[id].variants[answer.variant]
     return PracticeFeedback(correct=answer.choice == entry.correct, explanation=entry.explanation,
-                            correct_choice=entry.correct, version=VERSION)
+                            correct_choice=entry.correct, version=version)

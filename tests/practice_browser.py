@@ -137,7 +137,7 @@ def run_browser(browser,url,w,folder):
         if wrong: assert correct!=choice
         return body,reference
     try:
-        page.goto(url,wait_until='networkidle')
+        page.goto(url+'/?practice-edition=1',wait_until='networkidle')
         expect(page.locator('[data-assessment=begin]:visible')).to_be_visible()
         layout('homepage')
         # Start with a real nonempty plan and saved personal history. Lab must leave it untouched.
@@ -263,7 +263,7 @@ def run_browser(browser,url,w,folder):
         assert page.locator('input[name=practice-choice]:checked').count()==0
         expect(page.locator('#practice-feedback')).to_be_empty();expect(page.locator('#practice-check')).to_be_disabled()
         reset=export();assert not reset['entries'] and not reset['history']['attempts'] and not reset['samples']
-        assert not reset['assessment']['samples'] and not reset['assessment']['behavior']
+        assert reset['assessment_draft'] is None and not reset['detached_drafts']
         # The single deliberate stale response is expected, all other requests green.
         assert bad==[(422,stale[0])],bad
         assert page.evaluate('localStorage.length + sessionStorage.length')==0

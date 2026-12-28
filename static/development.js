@@ -3,7 +3,9 @@
 // The direction view is server-authoritative, voluntary and personal. The demo
 // is never submitted as a real profile or as evidence for recommendations.
 const developmentWork = el('development-workspace');
-const developmentState = {draft:null,report:null,sequence:0,controller:null,loading:false,filtersOpen:false,stageNumber:1,allStagesOpen:false};
+const developmentState = {draft:null,report:null,chosenFocusId:null,sequence:0,controller:null,loading:false,filtersOpen:false,stageNumber:1,allStagesOpen:false};
+let developmentBridgeReturn=null;
+el('lab-workspace').addEventListener('aivadir:lab-left',()=>{developmentBridgeReturn=null;});
 const developmentEscape = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const developmentVisible=()=>!developmentWork.hidden;
 const developmentCategories=new Set(['strength','develop','explore']);
@@ -15,7 +17,7 @@ function developmentViewLeft(){
 }
 function clearDevelopment(){
  developmentViewLeft();
- developmentState.draft=null;developmentState.report=null;developmentState.stageNumber=1;developmentState.allStagesOpen=false;
+ developmentState.draft=null;developmentState.report=null;developmentState.chosenFocusId=null;developmentBridgeReturn=null;developmentState.stageNumber=1;developmentState.allStagesOpen=false;
  developmentWork.replaceChildren();
 }
 function developmentTicket(){
@@ -99,13 +101,40 @@ function developmentEvidenceCount(item){
  return item.attempted?`<span class="development-count"><strong>${item.correct} / ${item.attempted}</strong> trafnych</span><span class="development-count">${item.attempted} / ${item.total} prób obszaru</span>`:
  `<span class="development-count">Brak rozwiązanych prób obszaru</span>`;
 }
-function renderDevelopmentFocus(item){
+/* Selection makes it possible to open the very sample behind a direction.
+   These marks mean answered/open, never correct/incorrect: the development
+   response carries only counts, not a per-sample answer key. */
+function developmentSamples(item,report){
+ if(!questionBank||questionBank.bank_version!==report.bank_version)return [];
+ const samples=skillSamples(item.skill_id);
+ const personal=isDemo?{}:assessmentAnswers.samples;
+ if(samples.length!==item.total||samples.filter(([id])=>Number.isInteger(personal[id])).length!==item.attempted)return [];
+ return samples.map(([id,sample])=>({id,name:sampleName(id,sample),answered:Number.isInteger(personal[id])}));
+}
+function developmentSampleStrip(item,report){
+ const samples=developmentSamples(item,report);
+ if(!samples.length)return '';
+ return `<div class="dev-proof-strip"><div class="dev-proof-title"><strong>Próby tego obszaru</strong><span>Z odpowiedzią: ${item.attempted} z ${item.total}</span></div>
+ <div class="dev-proof-points" role="group" aria-label="Otwórz próbę związaną z kierunkiem">${samples.map(s=>`<button type="button" class="dev-proof-point" data-direction-sample="${developmentEscape(s.id)}" aria-label="Otwórz próbę: ${developmentEscape(s.name)} (${s.answered?'z odpowiedzią':'bez odpowiedzi'})"><i aria-hidden="true" class="${s.answered?'answered':''}">${s.answered?'●':'○'}</i><span>${developmentEscape(s.name)}</span><b aria-hidden="true">↗</b></button>`).join('')}</div></div>`;
+}
+function directionProjectLink(item){
+ if(!window.AivadirExperiments?.supportsFocus?.(item.skill_id))return '';
+ return `<button type="button" class="workspace-link dev-project-link" data-direction-project="${developmentEscape(item.skill_id)}" ${developmentState.chosenFocusId===item.id?'':'hidden'}>Wypróbuj projekt w tym obszarze <span aria-hidden="true">→</span></button>`;
+}
+// Local equality guard for a directly linked Projects roundtrip only.
+// It is never passed to the experiment module, persisted or sent.
+function directionBridgeSignature(){
+ return JSON.stringify([isDemo,developmentSource(),developmentAnswers(),questionBank?.bank_version,questionBank?.method_version,
+  window.AivadirDraftRevision?.get?.(assessmentAnswers)]);
+}
+function renderDevelopmentFocus(item,report){
  const extraEvidence=item.evidence_note!==item.reason;
- const evidenceCount=developmentEvidenceCount(item);
+ const strip=developmentSampleStrip(item,report);
+ const evidenceCount=strip?(item.attempted?`<span class="development-count">Trafne odpowiedzi: <strong>${item.correct} z ${item.attempted}</strong></span>`:'<span class="development-count">Bez danych z prób</span>'):developmentEvidenceCount(item);
  return `<article class="development-focus" data-direction-id="${developmentEscape(item.id)}" data-category="${developmentEscape(item.category)}">
- <div class="development-focus-copy"><div class="development-tagline"><span class="dev-direction-label">${developmentEscape(item.skill_label)} <span aria-hidden="true">→</span> <b>${developmentEscape(item.direction)}</b></span></div>
- <div class="development-task-name">${developmentCardBasis(item)}<h2 tabindex="-1" id="development-result-title">${developmentEscape(item.title)}</h2><span class="meta">${developmentStats(item)}</span></div></div><figure class="development-image art" aria-hidden="true">${editorialTaskPlate(item)}<figcaption>Ilustracja obszaru</figcaption></figure>
- <div class="development-evidence"><div class="focus-evidence"><div class="focus-evidence-counts">${evidenceCount}</div>
+ <div class="development-focus-copy"><button type="button" class="dev-mobile-jump" data-dev-jump-map>Zmień zadanie <span aria-hidden="true">↓</span></button><div class="development-tagline"><span class="dev-direction-label">${developmentEscape(item.skill_label)} <span aria-hidden="true">→</span> <b>${developmentEscape(item.direction)}</b></span></div>
+ <div class="development-task-name">${developmentCardBasis(item)}<h2 tabindex="-1" id="development-result-title">${developmentEscape(item.title)}</h2><span class="meta">${developmentStats(item)}</span>${directionProjectLink(item)}</div></div><figure class="development-image art" aria-hidden="true">${editorialTaskPlate(item)}</figure>
+ <div class="development-evidence">${strip}<div class="focus-evidence"><div class="focus-evidence-counts">${evidenceCount}</div>
  <details><summary>Dlaczego ta propozycja?</summary><p>${developmentEscape(item.reason)}</p>${extraEvidence?`<p>${developmentEscape(item.evidence_note)}</p>`:''}${item.preferences.length?`<p><b>Twoje preferencje:</b> ${item.preferences.map(developmentEscape).join(' · ')}</p>`:''}<p><b>Jak sprawdzić wykonanie:</b> ${developmentEscape(item.success)}</p></details></div></div></article>`;
 }
 // Each authored plate depicts a distinct stage of the learning process, not
@@ -128,7 +157,7 @@ function renderDevelopmentPath(report){
  developmentState.stageNumber=step.number;
  return `<section class="development-path" id="development-path" data-focus-id="${developmentEscape(report.focus_id)}" data-task-id="${developmentEscape(report.focus_id)}" aria-labelledby="development-path-title">
  <div class="dev-path-head"><h3 id="development-path-title">Plan pracy</h3></div>
- <ol class="development-rail dev-stage-rail" role="tablist" aria-label="Kroki zadania">${report.path.map(item=>`<li class="development-step${item.number===step.number?' selected':''}" role="presentation" data-number="${item.number}" data-task-id="${developmentEscape(item.task_id)}"><button id="development-stage-${item.number}" class="dev-stage-tab" type="button" role="tab" data-development-stage="${item.number}" aria-selected="${item.number===step.number}" aria-controls="development-stage-panel" tabindex="${item.number===step.number?0:-1}"><span class="dev-stage-art">${editorialStageArt(report.suggestions.find(s=>s.id===report.focus_id)?.skill_id,item.number)}</span><span class="dev-stage-label"><span class="dev-stage-index">${item.number}</span><b>${developmentEscape(item.title)}</b></span></button></li>`).join('')}</ol>
+ <ol class="development-rail dev-stage-rail" role="tablist" aria-label="Kroki zadania">${report.path.map(item=>`<li class="development-step${item.number===step.number?' selected':''}" role="presentation" data-number="${item.number}" data-task-id="${developmentEscape(item.task_id)}"><button id="development-stage-${item.number}" class="dev-stage-tab" type="button" role="tab" data-development-stage="${item.number}" aria-selected="${item.number===step.number}" aria-controls="development-stage-panel" tabindex="${item.number===step.number?0:-1}"><span class="dev-stage-art">${editorialStageArt(report.suggestions.find(s=>s.id===report.focus_id)?.skill_id,item.number,item.task_id)}</span><span class="dev-stage-label"><span class="dev-stage-index">${item.number}</span><b>${developmentEscape(item.title)}</b></span></button></li>`).join('')}</ol>
  <section id="development-stage-panel" class="dev-stage-panel" data-number="${step.number}" data-task-id="${developmentEscape(step.task_id)}" role="tabpanel" aria-labelledby="development-stage-${step.number}" tabindex="0">${developmentStageContent(step)}</section>
  <div class="dev-stage-nav"><button id="development-stage-prev" class="secondary" type="button" data-development-stage-nav="prev" ${step.number===1?'disabled':''}><span aria-hidden="true">←</span> Wstecz</button><span id="development-stage-position" role="status">Krok ${step.number} z ${report.path.length}</span><button id="development-stage-next" class="secondary" type="button" data-development-stage-nav="next" ${step.number===report.path.length?'disabled':''}>Dalej <span aria-hidden="true">→</span></button><div class="dev-task-actions">${developmentAdd(report.suggestions.find(s=>s.id===report.focus_id))}</div></div>
  <details id="development-all-stages" class="dev-all-stages" ${developmentState.allStagesOpen?'open':''}><summary>Cała instrukcja</summary><ol>${report.path.map(item=>`<li class="development-full-step" data-number="${item.number}" data-task-id="${developmentEscape(item.task_id)}"><h4>${item.number}. ${developmentEscape(item.title)}</h4><p class="development-full-action">${developmentEscape(item.action)}</p><div class="dev-full-criterion"><b>Kryterium:</b><p class="development-full-success">${developmentEscape(item.success)}</p></div></li>`).join('')}</ol></details>
@@ -162,15 +191,15 @@ function developmentCoverage(report){
 }
 function renderDevelopmentDetail(report){
  const focus=report.suggestions.find(s=>s.id===report.focus_id);
- return focus?renderDevelopmentFocus(focus)+renderDevelopmentPath(report):
+ return focus?renderDevelopmentFocus(focus,report)+renderDevelopmentPath(report):
  `<div class="development-empty"><h2 id="development-result-title" tabindex="-1">Nie ma zadań w tych warunkach.</h2><p>Spróbuj wydłużyć czas, zmienić obszar pracy lub uwzględnić zadania wykonywane na miejscu.</p></div>`;
 }
 function renderDevelopmentResult(report){
  const focus=report.suggestions.find(s=>s.id===report.focus_id);
  const basis=report.attempted?'Kierunki z wykonanych prób':'Poznawanie możliwości';
- const details=report.attempted?'Wyniki prób i preferencje.':'Preferencje, nie potwierdzone mocne strony.';
+ const details=report.attempted?'':'Preferencje, nie potwierdzone mocne strony.';
  const map=focus&&typeof renderDevelopmentMap==='function'?renderDevelopmentMap(report):'';
- return `<div class="development-basis">${developmentCoverage(report)}<div class="development-basis-copy"><span class="development-basis-badge">${basis}</span><p>${details}</p></div><button class="secondary" id="development-assess">${report.attempted?'Uzupełnij próby':'Sprawdź się w krótkich próbach'} <span aria-hidden="true">→</span></button></div>
+ return `<div class="development-basis">${developmentCoverage(report)}<div class="development-basis-copy"><span class="development-basis-badge">${basis}</span>${details?`<p>${details}</p>`:''}</div><button class="secondary" id="development-assess">${report.attempted===report.total_samples?'Podsumowanie':report.attempted?'Uzupełnij próby':'Sprawdź się w krótkich próbach'} <span aria-hidden="true">→</span></button></div>
  <div class="dev-desk ${map?'':'dev-desk-empty'}">${map}<div id="development-detail">${renderDevelopmentDetail(report)}</div></div>
  <div class="development-footer"><details class="dev-method"><summary>Jak powstają propozycje?</summary><p class="development-footnote">${developmentEscape(report.note)}</p></details><button class="workspace-link" data-open-career>Ścieżki zawodowe →</button><button class="workspace-link" data-open-custom>Własne zadania →</button></div>`;
 }
@@ -179,6 +208,7 @@ function renderDevelopment(focus=false){
  if(focus)developmentFocus('#development-sector');
 }
 async function requestDevelopment(focus=false,focusId=null){
+ developmentState.chosenFocusId=focusId;
  const previousFocus=developmentState.report?.focus_id;
  const retained=focusId!==null&&developmentState.report&&el('development-detail');
  const ticket=developmentTicket(), sentProfile=structuredClone(developmentState.draft), answers=developmentAnswers();
@@ -191,8 +221,8 @@ async function requestDevelopment(focus=false,focusId=null){
  let status=0;
  try{
   const endpoint='/api/development'+(focusId!==null?'?focus_id='+encodeURIComponent(focusId):'');
-  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:sentProfile,answers}),signal:ticket.signal});
-  status=response.status;
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(await AivadirRevisionClient.payload({profile:sentProfile,answers},{signal:ticket.signal})),signal:ticket.signal});
+  status=response.status;await AivadirRevisionClient.check(response);
   if(!response.ok)throw new Error('Nie udało się przygotować propozycji. Sprawdź ustawienia i spróbuj ponownie.');
   const report=await response.json();
   if(!developmentCurrent(ticket))return;
@@ -203,24 +233,38 @@ async function requestDevelopment(focus=false,focusId=null){
   if(focus)developmentFocus('#development-result-title');
  }catch(error){
   if(!developmentCurrent(ticket))return;
+  if(AivadirRevisionClient.isConflict(error)){target.innerHTML='<div class="development-empty"><h2>Zestaw prób się zmienił</h2><p role="status"></p><button class="secondary" id="development-save-draft">Otwórz Mój plan</button></div>';target.querySelector('[role=status]').textContent=error.message;el('development-save-draft').onclick=()=>viewPlan(true);return;}
   const outdated=focusId!==null&&status===422;
   target.innerHTML=`<div class="development-empty"><h2>${outdated?'Wybrana ścieżka nie jest dostępna.':'Nie udało się załadować kierunków.'}</h2><p role="status">${outdated?'Wczytaj aktualne propozycje dla swoich preferencji.':'Spróbuj ponownie. Twoje ustawienia są nadal dostępne.'}</p><button id="development-retry" class="secondary" ${!outdated&&focusId!==null?`data-focus-id="${developmentEscape(focusId)}"`:''}>${outdated?'Pokaż aktualne kierunki':'Spróbuj ponownie'}</button></div>`;
  }finally{
   if(developmentCurrent(ticket)){developmentState.loading=false;apply.disabled=false;}
  }
 }
-function openDevelopment(){
+async function openDevelopment(origin=null){
  if(!catalog)return;
+ const returning=origin&&typeof origin.id==='string'&&Object.hasOwn(catalog.tasks,origin.id)&&Number.isInteger(origin.stage)&&origin.stage>=1&&origin.stage<=3;
+ const bridge=!returning&&developmentBridgeReturn&&window.AivadirExperiments?.isLinkedOpen?.()&&
+  !developmentState.loading&&developmentState.report===developmentBridgeReturn.report&&
+  developmentState.chosenFocusId===developmentState.report?.focus_id&&directionBridgeSignature()===developmentBridgeReturn.signature;
+ developmentBridgeReturn=null;
  selectView('development');
  el('heading').textContent='Kierunek rozwoju';
- developmentState.draft=developmentSource();developmentState.report=null;developmentState.filtersOpen=false;developmentState.stageNumber=1;developmentState.allStagesOpen=false;
- renderDevelopment(false);requestDevelopment(false);
+ // Projects never changes the profile or answers. An immediate, verified
+ // roundtrip can show precisely the already selected report without another POST.
+ if(bridge){renderDevelopment(false);return;}
+ developmentState.draft=developmentSource();developmentState.report=null;developmentState.chosenFocusId=null;developmentState.filtersOpen=false;developmentState.stageNumber=1;developmentState.allStagesOpen=false;
+ renderDevelopment(false);
+ const pending=requestDevelopment(Boolean(returning),returning?origin.id:null),sequence=developmentState.sequence;
+ await pending;
+ // Answers may have changed: reopen only an eligible, freshly returned
+ // task. If the task vanished, requestDevelopment offers current directions.
+ if(returning&&developmentVisible()&&developmentState.sequence===sequence&&developmentState.report?.focus_id===origin.id&&origin.stage!==1)developmentSwitchStage(origin.stage);
 }
 function changeDevelopmentDraft(){
  // Prevent an already displayed recommendation appearing to describe unsaved
  // inputs. A user must explicitly apply the new settings before a new request.
  developmentViewLeft();
- developmentState.report=null;
+ developmentState.report=null;developmentState.chosenFocusId=null;developmentBridgeReturn=null;
  const summary=el('development-filter-summary');if(summary)summary.textContent=developmentFilterSummary(developmentState.draft);
  const output=el('development-output');
  output.innerHTML='<div class="development-empty"><h2>Zaktualizowano preferencje</h2><p>Użyj „Pokaż kierunki”, aby otrzymać propozycje na podstawie tych ustawień.</p></div>';
@@ -254,6 +298,21 @@ developmentWork.addEventListener('click',event=>{
  }
  if(b.dataset.developmentStage){developmentSwitchStage(Number(b.dataset.developmentStage));return;}
  if(b.dataset.developmentStageNav){developmentSwitchStage(developmentState.stageNumber+(b.dataset.developmentStageNav==='next'?1:-1));return;}
+ if(b.dataset.directionProject){
+  const report=developmentState.report,item=report?.suggestions.find(s=>s.id===report.focus_id);
+  if(!item||developmentState.loading||developmentState.chosenFocusId!==item.id||item.skill_id!==b.dataset.directionProject||
+    !window.AivadirExperiments?.supportsFocus?.(item.skill_id))return;
+  const signature=directionBridgeSignature();
+  if(window.AivadirExperiments.open(item.skill_id))developmentBridgeReturn={report,signature};
+  return;
+ }
+ if(b.dataset.directionSample){
+  const report=developmentState.report, item=report?.suggestions.find(s=>s.id===report.focus_id);
+  if(!item||developmentState.loading||!developmentSamples(item,report).some(s=>s.id===b.dataset.directionSample))return;
+  openAssessmentSkill(item.skill_id,b.dataset.directionSample,{id:item.id,title:item.title,stage:developmentState.stageNumber});return;
+ }
+ if(b.hasAttribute('data-dev-jump-focus')){developmentFocus('#development-result-title');return;}
+ if(b.hasAttribute('data-dev-jump-map')){developmentFocus('.dm-node[aria-pressed=true]');return;}
  if(b.id==='development-filter-toggle'){setDevelopmentFilterOpen(!developmentState.filtersOpen);return;}
  if(b.id==='development-apply'){applyDevelopment();return;}
  if(b.id==='development-explore'&&d){
@@ -264,10 +323,29 @@ developmentWork.addEventListener('click',event=>{
   renderDevelopment(false);applyDevelopment();return;
  }
  if(b.id==='development-retry'){requestDevelopment(true,b.dataset.focusId||null);return;}
- if(b.id==='development-assess'){showAssessment();return;}
+ if(b.id==='development-assess'){
+  const report=developmentState.report;
+  // Do not route a completed examination to a new exercise; this is the
+  // same report of the current draft. Otherwise go directly to a missing
+  // actual sample, preferably in the currently selected direction.
+  if(report?.attempted===report?.total_samples&&report?.total_samples>0){
+   selectView('assessment');showAssessmentReport();return;
+  }
+  const bank=questionBank?.samples;
+  const preferred=report?.suggestions.find(item=>item.id===report.focus_id)?.skill_id;
+  if(bank){
+   const missing=Object.entries(bank).filter(([id])=>!Number.isInteger(assessmentAnswers.samples[id]));
+   const next=missing.find(([,sample])=>sample.skill===preferred)||missing[0];
+   if(next&&openAssessmentSkill(next[1].skill,next[0]))return;
+   if(!missing.length){selectView('assessment');showAssessmentReport();return;}
+  }
+  showAssessment();return;
+ }
  const focusId=b.dataset.developmentFocus;
  if(focusId&&developmentState.report?.suggestions.some(item=>item.id===focusId)){
   if(developmentState.report.focus_id===focusId&&!developmentState.loading&&el('development-result-title')){
+   developmentState.chosenFocusId=focusId;
+   const link=developmentWork.querySelector('[data-direction-project]');if(link)link.hidden=false;
    developmentFocus('#development-result-title');return;
   }
   requestDevelopment(true,focusId);return;

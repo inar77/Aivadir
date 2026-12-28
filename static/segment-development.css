@@ -142,3 +142,34 @@ body:has(#development-workspace:not([hidden])){background:#f4f4f0;color:#263d4b}
  #development-workspace .dev-task-actions .primary{width:100%}
 }
 #development-workspace #development-filter-toggle{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* Each touchpoint opens a real exercise in the selected direction. Engraved
+   rules suggest a working page, not another stack of decoration cards. */
+#development-workspace .development-focus .dev-proof-strip{border-top:1px solid #dcd5c9;padding:8px 0 7px;margin:2px 0}
+#development-workspace .dev-proof-title{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+#development-workspace .dev-proof-title strong{color:#3b4035;font-size:13px;font-weight:680}
+#development-workspace .dev-proof-title span{font-size:12px;color:#625b50}
+#development-workspace .dev-proof-points{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:3px 0 0}
+#development-workspace .dev-proof-point{font:inherit;text-align:left;border:0;border-bottom:1px solid #cfc7b8;border-radius:0;color:#494b40;background:transparent;min-height:44px;display:grid;align-items:center;grid-template-columns:14px minmax(0,1fr) 11px;gap:6px;font-size:12px;font-weight:620;line-height:1.26;padding:6px 8px}
+#development-workspace .dev-proof-point+.dev-proof-point{border-left:1px solid #e6e1d7}
+#development-workspace .dev-proof-point i{font:650 14px/1 system-ui;font-style:normal;color:#6b6256}
+#development-workspace .dev-proof-point i.answered{color:#57544a}
+#development-workspace .dev-proof-point b{font-size:13px;font-weight:550;color:#8f4c35}
+#development-workspace .dev-proof-point:hover,#development-workspace .dev-proof-point:focus-visible{background:#f2ecdf}
+#development-workspace .dev-mobile-jump{display:none}
+@media(max-width:980px){
+ #development-workspace .dev-proof-points{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #development-workspace .dev-proof-point:nth-child(odd){border-left:0}
+}
+@media(max-width:760px){
+ #development-workspace .dev-mobile-jump{background:transparent;color:#89482f;border:0;border-radius:0;display:inline-flex;align-items:center;gap:5px;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:3px 0;font-family:inherit;font-weight:650;font-size:13px;line-height:1.35}
+ #development-workspace .development-focus-copy>.dev-mobile-jump{margin-bottom:5px}
+ #development-workspace .dev-proof-point{font-size:13px}
+}
+@media(max-width:760px){
+ /* On phones, start with the actual recommendation, not every possible
+    branch. The full interactive map follows; jump links work both ways. */
+ #development-workspace .development-results .dev-desk{display:flex;flex-direction:column;align-items:stretch}
+ #development-workspace .development-results #development-detail{order:-1}
+}
+#development-workspace .dev-project-link:not([hidden]){display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 0;margin-top:3px;text-align:left;white-space:normal}

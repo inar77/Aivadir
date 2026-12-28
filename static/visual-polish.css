@@ -1,0 +1,74 @@
+/* Refinements from the four-width rendered audit. These rules change layout,
+   not task data, drawings, scoring, or the user's explicit actions. */
+
+/* The 761–850 px layout formerly stacked every map branch before the current
+   exercise; the phone layout already has correct jump controls and ordering.
+   Extend that established route to tablet widths where the desk stacks. */
+@media(min-width:761px) and (max-width:850px){
+ #development-workspace .development-results .dev-desk{display:flex;flex-direction:column;align-items:stretch}
+ #development-workspace .development-results #development-detail{order:-1}
+ #development-workspace .dev-mobile-jump{
+  display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:3px 0;
+  background:transparent;color:#89482f;border:0;border-radius:0;
+  font-family:inherit;font-weight:650;font-size:13px;line-height:1.35;text-decoration:underline;text-underline-offset:3px
+ }
+ #development-workspace .development-focus-copy>.dev-mobile-jump{margin-bottom:5px}
+}
+@media(min-width:851px) and (max-width:1100px){
+ #development-workspace .dev-desk:not(.dev-desk-empty){grid-template-columns:clamp(235px,27vw,300px) minmax(0,1fr)}
+}
+
+/* The plan rail should leave room for the task's real success criterion and
+   date input on a mid-sized screen rather than using a desktop-width rail. */
+@media(min-width:601px) and (max-width:900px){
+ #myplan .pm-plan-main{grid-template-columns:clamp(164px,26vw,225px) minmax(0,1fr);gap:12px}
+ #myplan .pm-plan-list{padding-right:9px}
+ #myplan .pm-plan-detail-top,#myplan .pm-plan-detail-body{padding:12px 14px}
+ #myplan .pm-plan-checkpoint{grid-template-columns:1fr;gap:3px;padding-bottom:7px;margin-bottom:8px}
+ #myplan .pm-plan-checkpoint p{line-height:1.42}
+}
+
+/* Give each of the five case files a stable, comparable position rather than
+   five arbitrary intrinsic-width labels followed by an empty strip. */
+#lab-workspace .cbk-rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#lab-workspace .cbk-rail button{min-width:0;min-height:52px;padding:6px 9px}
+#lab-workspace .cbk-rail button b{overflow-wrap:anywhere}
+@media(min-width:1051px){
+ #lab-workspace .cbk-hero h2{font-size:clamp(30px,2.4vw,36px);line-height:1.13}
+}
+@media(max-width:1050px){
+ #lab-workspace .cbk-rail{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #lab-workspace .cbk-rail button{grid-column:span 2}
+ #lab-workspace .cbk-rail button:nth-child(4),#lab-workspace .cbk-rail button:nth-child(5){grid-column:span 3}
+}
+@media(max-width:680px){
+ #lab-workspace .cbk-rail button{min-height:48px;padding:5px 7px}
+}
+
+/* Empty personal task board: use the existing authored illustration and route
+   as a deliberately balanced introduction. Do not invent example tasks. */
+@media(min-width:851px){
+ #custom-workspace .custom-field-blank{
+  max-width:none;grid-template-columns:minmax(0,1fr) clamp(210px,32%,390px);
+  gap:20px;padding:20px 34px 20px 24px
+ }
+ #custom-workspace .custom-field-figure{grid-column:2;grid-row:1;align-self:center;justify-self:center;width:100%;max-width:240px}
+ #custom-workspace .custom-field-figure svg{width:100%;height:auto;max-height:150px}
+ #custom-workspace .custom-field-blank>div:nth-child(2){grid-column:1;grid-row:1}
+ #custom-workspace .custom-field-blank p{max-width:57ch}
+}
+
+/* Large, reachable close buttons. The existing header and action areas stay
+   intact and every form remains scrollable. */
+#dialog #close,#custom-dialog #custom-close{
+ box-sizing:border-box;min-width:44px;min-height:44px;width:44px;height:44px;
+ display:inline-grid;place-items:center;line-height:1;padding:0;flex-shrink:0;
+}
+#dialog #close{right:10px;top:8px;border-radius:6px}
+#dialog #close:hover{background:var(--b-hover)}
+#dialog #body>.eyebrow{padding-right:38px;min-height:20px}
+@media(max-width:620px){
+ #dialog #close{right:7px;top:7px}
+ #dialog #body>h2:first-child{padding-right:35px}
+}
+#dialog #close{font-size:23px;font-weight:650}

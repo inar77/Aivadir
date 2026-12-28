@@ -14,6 +14,14 @@ from urllib.parse import urlsplit, parse_qs
 from urllib.error import URLError
 from playwright.sync_api import sync_playwright,expect
 
+def live_answers(journal):
+    # This runner deliberately also compares a pinned v2 application before the redesign.
+    if journal['version'] == 2:
+        return journal['assessment']
+    assert journal['version']==3 and journal['assessment_draft'] is not None
+    return journal['assessment_draft']['answers']
+
+
 @contextmanager
 def serve(root):
     with socket.socket() as sock:
@@ -78,7 +86,9 @@ def run_browser(browser,url,w,folder,baseline=False):
         page.locator('#custom-create').click();expect(page.locator('#custom-dialog')).to_be_visible()
         page.locator('#custom-title').fill(title);page.locator('#custom-description').fill(f'Przykład szkoleniowy: {title}. Sprawdź trzy obserwacje.')
         page.locator('#custom-success').fill(f'Kryterium: {title}. Zapisz trzy wyniki i jednostki.')
-        page.locator('#custom-skill').select_option(primary);page.locator('#custom-secondary-1').select_option(second);page.locator('#custom-minutes').fill(str(minutes));page.locator('#custom-onsite').set_checked(onsite)
+        page.locator('#custom-skill').select_option(primary)
+        if page.locator('.custom-editor-additional').count() and page.locator('.custom-editor-additional').get_attribute('open') is None: page.locator('.custom-editor-additional>summary').click()
+        page.locator('#custom-secondary-1').select_option(second);page.locator('#custom-minutes').fill(str(minutes));page.locator('#custom-onsite').set_checked(onsite)
         page.locator('#custom-task-status').select_option(status);page.locator('#custom-sector').select_option(sector)
         if topic:page.locator(f'[data-custom-topic="{topic}"]').click()
         data,req=action(page.locator('#custom-save').click);expect(page.locator('#custom-dialog')).to_be_hidden()
@@ -94,8 +104,8 @@ def run_browser(browser,url,w,folder,baseline=False):
         capture('home-empty')
         page.get_by_role('button',name='Otwórz próbę: kontrola wymiaru').click();page.get_by_role('radio',name='C',exact=True).check();page.get_by_role('button',name='Podsumuj teraz').click()
         page.get_by_role('button',name='Zapisz tę próbę w historii').click();page.locator('[data-assign]:visible').first.click();expect(page.locator('#myplan .plan-card')).to_be_visible()
-        personal=core();assert len(personal['entries'])==len(personal['history']['attempts'])==1
-        assert sum(v is not None for v in personal['assessment']['samples'].values())==1
+        personal=core();assert personal['version']==(2 if baseline else 3);assert len(personal['entries'])==len(personal['history']['attempts'])==1
+        assert sum(v is not None for v in live_answers(personal)['samples'].values())==1
         assert sum(s['correct'] for s in personal['history']['attempts'][0]['skills'])==1
         # Independent custom tasks: eligible partial, blocked explore and completed.
         tab('custom-tab','#custom-workspace')
@@ -256,7 +266,7 @@ def check_home(page,current_report,personal=None,board=None):
     # Genuine evidence from server for all five domains, including filtered-out suggestions.
     expect(page.locator('[data-studio-skill][data-correct]')).to_have_count(5)
     a,req_a=current_report('/api/assessment');assert req_a==req
-    assert a['attempted']==data['attempted']==(0 if personal is None else sum(v is not None for v in personal['assessment']['samples'].values()))
+    assert a['attempted']==data['attempted']==(0 if personal is None else sum(v is not None for v in live_answers(personal)['samples'].values()))
     check_studio_selection(page,a,facet['skill_id'])
     if facet['id'] in plan_ids:expect(recommendation).to_contain_text('W Twoim planie',ignore_case=True)
     if personal is None:
@@ -264,7 +274,7 @@ def check_home(page,current_report,personal=None,board=None):
         assert not any(v is not None for v in req['answers']['samples'].values())
         assert not req['profile']['topics'] and not req['profile']['onsite']
     else:
-        assert req['profile']==personal['profile'] and req['answers']==personal['assessment']
+        assert req['profile']==personal['profile'] and req['answers']==live_answers(personal)
     plan=page.locator('#workspace-plan')
     actual_total=len(personal['entries']) if personal else 0
     actual_completed=sum(item['done'] for item in personal['entries'].values()) if personal else 0
@@ -272,11 +282,11 @@ def check_home(page,current_report,personal=None,board=None):
     if personal:
         expect(plan.locator('[data-workspace-plan]')).to_be_visible()
         summary,req=current_report('/api/plan/summary')
-        assert req['entries']==personal['entries'] and 'history' not in req
+        assert req['entries']==personal['entries'] and set(req)=={'entries'}
         assert summary['total']==actual_total and summary['completed']==actual_completed
         if summary['next_id']:
             expect(plan).to_have_attribute('data-next-id',summary['next_id']);expect(plan.locator('[data-workspace-plan]')).to_have_attribute('data-workspace-plan',summary['next_id'])
-            base=page.request.get(page.url+'api/catalog' if page.url.endswith('/') else page.url+'/api/catalog').json()['tasks'][summary['next_id']];entry=personal['entries'][summary['next_id']];expect(plan).to_contain_text(base['duty'] if entry['duty'] else base['title'])
+            base=page.request.get(urlsplit(page.url)._replace(path='/api/catalog',query='',fragment='').geturl()).json()['tasks'][summary['next_id']];entry=personal['entries'][summary['next_id']];expect(plan).to_contain_text(base['duty'] if entry['duty'] else base['title'])
             expect(plan).to_contain_text(str(summary['remaining_minutes'])+' min')
         else:assert not plan.get_attribute('data-next-id')
     statuses=['available','planned','done'];own=page.locator('#workspace-own')
@@ -292,8 +302,8 @@ def check_home(page,current_report,personal=None,board=None):
         selected=next((t for t in board['tasks'] if t['status']=='planned'),next((t for t in board['tasks'] if t['status']=='available'),None))
         if selected:expect(own).to_contain_text(selected['title']);expect(own.locator('[data-workspace-custom]')).to_have_attribute('data-workspace-custom',selected['id'])
     atlas=page.locator('.atlas-row[data-track]');expect(atlas).to_have_count(5)
-    bank=page.request.get(page.url+'api/assessment' if page.url.endswith('/') else page.url+'/api/assessment').json()
-    answers=personal['assessment']['samples'] if personal else {}
+    bank=page.request.get(urlsplit(page.url)._replace(path='/api/assessment',query='',fragment='').geturl()).json()
+    answers=live_answers(personal)['samples'] if personal else {}
     for row in atlas.all():
         skill=row.get_attribute('data-track');samples=[k for k,v in bank['samples'].items() if v['skill']==skill]
         expect(row).to_have_attribute('data-answered',str(sum(answers.get(k) is not None for k in samples)))
@@ -518,7 +528,7 @@ def check_extra(page,personal,revised,p,blocked,done,home,tab,board,core,action,
         page.locator('#plan').click()
         with tempfile.TemporaryDirectory() as tmp:
             f=Path(tmp)/'core.json';f.write_text(json.dumps(record),encoding='utf-8')
-            action(lambda:page.locator('#import-file').set_input_files(f),'/api/plan/restore')
+            action(lambda:page.locator('#import-file').set_input_files(f),'/api/plan/restore-v3')
         expect(page.locator('#notice')).to_contain_text('Wczytano')
     import_core(narrow);home();expect(page.locator('#workspace-recommendation [data-workspace-development]')).to_have_attribute('data-workspace-development','');assert page.locator('#workspace-recommendation').get_attribute('data-task-id') is None
     expect(page.locator('[data-studio-skill="precision"]')).to_have_attribute('data-correct','1');expect(page.locator('[data-studio-skill="precision"]')).to_have_attribute('data-answered','1');check_task_path(page,None,current_report,set(personal['entries']))
@@ -534,7 +544,7 @@ def check_extra(page,personal,revised,p,blocked,done,home,tab,board,core,action,
     page.locator('[data-assessment=skip]').click()
     expect(page.locator('#assessment [data-focus]')).to_contain_text('Od którego etapu zaczniesz obserwację?')
     page.locator('#assessment input[name=answer][value="1"]').check();page.get_by_role('button',name='Podsumuj teraz').click();expect(page.locator('[data-action-save]')).to_be_visible()
-    mixed=core();assert mixed['history']==personal['history'] and mixed['entries']==personal['entries'] and mixed['assessment']['samples']['cycle']==1
+    mixed=core();assert mixed['history']==personal['history'] and mixed['entries']==personal['entries'] and live_answers(mixed)['samples']['cycle']==1
     home();expect(page.locator('[data-studio-skill="diagnosis"]')).to_have_attribute('data-correct','0');expect(page.locator('[data-studio-skill="diagnosis"]')).to_have_attribute('data-answered','1');expect(page.locator('[data-studio-skill="diagnosis"]').locator('.studio-marks .review')).to_have_count(1)
     expect(page.locator('[data-studio-skill="precision"]').locator('.studio-marks .right')).to_have_count(1);page.locator('[data-studio-skill="diagnosis"]').click();capture('studio-mixed-real-evidence')
     import_core(personal);assert core()==personal and board()==revised

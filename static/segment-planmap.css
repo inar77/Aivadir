@@ -186,14 +186,46 @@ dialog[data-pm-modal^="map-"] .option[aria-pressed=true]{background:#e9dfd4;colo
  #myplan #history-section .pm-history-detail li{flex-direction:column;gap:2px}
  .pm-history-foot{flex-direction:column;align-items:flex-start;gap:4px}
 }
-@media print{
- #myplan:not([hidden]) :is(.pm-plan-main,.pm-file-tools,#next-task,.custom-plan-note){display:none!important}
- #myplan:not([hidden]) .pm-print-list{display:block!important}
- #myplan:not([hidden]) .pm-print-list article{margin:8px 0;break-inside:avoid}
- #myplan:not([hidden]) .pm-print-list h3{font-size:18px}
- #myplan #history-section details:not([open]) .pm-history-detail{display:block}
- #myplan progress{display:none}
+/* Plan printing is a separate, deliberately narrow disclosure surface.
+   Printing any other module yields only a neutral instruction, not private records. */
+#plan-print-notice{display:none}
+@page{
+ size:A4;margin:13mm 16mm 15mm;
+ @bottom-left{content:"Aivadir / dokument do samodzielnej pracy";font:9pt Arial,sans-serif;color:#555}
+ @bottom-right{content:"Strona " counter(page) " / " counter(pages);font:9pt Arial,sans-serif;color:#555}
 }
+@media print{
+ html,body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;background:white!important}
+ body > :not(#work){display:none!important}
+ #work{display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:visible!important}
+ #work > :not(#myplan):not(#plan-print-notice){display:none!important}
+ #myplan[hidden]{display:none!important}
+ #myplan:not([hidden]){display:block!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;background:transparent!important;border:0!important}
+ #myplan > :not(.pm-print-list){display:none!important}
+ #work:has(#myplan:not([hidden])) > #plan-print-notice{display:none!important}
+ #work:has(#myplan[hidden]) > #plan-print-notice{display:block!important;color:#252525;margin:12mm 0}
+ #work .pm-print-list{display:block!important;font:10.4pt/1.38 Arial,"Liberation Sans",sans-serif;color:#202625;background:white!important;box-shadow:none!important}
+ #work .pm-print-list *{color:#202625!important;box-sizing:border-box}
+ #work .pm-print-mast{display:flex;justify-content:space-between;align-items:baseline;gap:12pt;font-size:9pt;font-variant-numeric:tabular-nums;padding-bottom:7pt;border-bottom:1pt solid #4d5751;margin-bottom:12pt}
+ #work .pm-print-list h1,#work #plan-print-notice h1{font:normal 27pt/1.08 Georgia,"Liberation Serif",serif;letter-spacing:-.4pt;margin:0 0 12pt}
+ #work .pm-print-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:.7pt solid #aeb8b0;margin:0 0 9pt}
+ #work .pm-print-summary p{margin:0;padding:7pt 10pt 6pt 0;display:grid;gap:2pt}
+ #work .pm-print-summary p+p{border-left:.7pt solid #aeb8b0;padding-left:12pt}
+ #work .pm-print-summary b{font:normal 21pt/1.05 Georgia,"Liberation Serif",serif}
+ #work .pm-print-summary span{font-size:9pt}
+ #work .pm-print-explain{margin:0 0 12pt;font-size:9.4pt}
+ #work .pm-print-items{display:block;padding:0!important;margin:0!important;list-style:none!important}
+ #work .pm-print-task{display:grid;grid-template-columns:25pt minmax(0,1fr);gap:10pt;border-top:.7pt solid #acb6ae;padding:10pt 0;margin:0;break-inside:avoid;page-break-inside:avoid}
+ #work .pm-print-number{font:normal 15pt/1.15 Georgia,"Liberation Serif",serif;font-variant-numeric:tabular-nums;padding-top:1pt}
+ #work .pm-print-task h2{font:700 14pt/1.16 Arial,"Liberation Sans",sans-serif;letter-spacing:0;margin:3pt 0 5pt}
+ #work .pm-print-task p{font:inherit;margin:4pt 0 0;overflow-wrap:anywhere;orphans:2;widows:2}
+ #work .pm-print-task .pm-print-state{display:flex;gap:2pt 12pt;justify-content:space-between;align-items:center;font-size:9pt;margin:0;border-bottom:.5pt solid #dadfda;padding-bottom:4pt}
+ #work .pm-print-task .pm-print-meta{display:flex;gap:4pt 14pt;font-size:9.5pt;margin:0 0 6pt;flex-wrap:wrap}
+ #work .pm-print-list .pm-print-foot{margin:8pt 0 0;padding-top:6pt;border-top:.7pt solid #acb6ae;font-size:9pt;break-inside:avoid}
+ #work .pm-print-list .pm-print-empty{margin:9pt 0 16pt}
+ #work #plan-print-notice p{font:11pt/1.5 Arial,"Liberation Sans",sans-serif;margin:0 0 14pt}
+}
+
 #work .layout #profile #edit{display:inline-flex;align-items:center;text-align:left}
 #myplan #pm-done-progress{display:block;background:#d4dcd8;width:180px;height:7px;overflow:hidden}
 #myplan #pm-done-progress[hidden]{display:none}
@@ -204,3 +236,10 @@ dialog[data-pm-modal^="map-"] .option[aria-pressed=true]{background:#e9dfd4;colo
  #myplan .pm-task-row:focus-visible{outline-offset:-3px}
 }
 #work .layout #profile #edit{white-space:nowrap;flex-shrink:0}
+#myplan #plan-copy-confirm{font-size:12px;padding:3px 4px;min-height:32px}
+@media(max-width:850px){#myplan #plan-copy-confirm{min-height:44px}}
+
+/* Retry the summary in place; do not rebuild the local week/history panels. */
+#myplan #plan-retry-summary{font-size:13px;line-height:1.35;padding:3px 4px;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+#myplan #plan-summary:focus-visible,#myplan #plan-retry-summary:focus-visible{outline:2px solid #a64827;outline-offset:3px}
+@media(max-width:850px){#myplan #plan-retry-summary{min-height:44px}}

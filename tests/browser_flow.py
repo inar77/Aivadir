@@ -94,7 +94,7 @@ def exercise_browser(browser, base_url, width, download_dir, screenshots):
         page.locator("[data-toggle]").click()
         expect(page.locator("#plan-summary")).to_contain_text("1 z 1")
         original = export()
-        assert original["version"] == 2 and len(original["entries"]) == 1
+        assert original["version"] == 3 and len(original["entries"]) == 1
         attempt, = original["history"]["attempts"]
         assert sum(row["correct"] for row in attempt["skills"]) == 1
         assert sum(row["attempted"] for row in attempt["skills"]) == 1
@@ -164,7 +164,7 @@ def exercise_browser(browser, base_url, width, download_dir, screenshots):
         assert page.locator("[data-action-save], [data-assign]").count() == 0
         assert page.evaluate("localStorage.length + sessionStorage.length") == 0
         assert all("history" not in payload for _, payload in requests if isinstance(payload, dict))
-        assert any(path == "/api/plan/restore" for path, _ in requests)
+        assert any(path == "/api/plan/restore-v3" for path, _ in requests)
         assert not nonlocal_requests, nonlocal_requests
         assert not errors, errors
         print(f"OK {width}px: próbka → raport → historia → plan → eksport → odświeżenie → import", flush=True)

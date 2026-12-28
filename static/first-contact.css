@@ -1,0 +1,12 @@
+/* Only the initial, unexplored workspace's optional task is secondary.
+   Its existing action stays fully interactive and accessible. */
+#workspace-dashboard #studio-actions button.secondary{
+ min-height:37px;padding:8px 13px;font-size:13px;font-weight:650;
+ border-color:#c8bfb2;color:var(--b-ink);background:var(--b-paper);
+}
+#workspace-dashboard #studio-actions button.secondary:hover{
+ background:var(--b-hover);border-color:var(--b-strong)
+}
+@media(max-width:620px){
+ #workspace-dashboard #studio-actions button.secondary{min-height:44px}
+}

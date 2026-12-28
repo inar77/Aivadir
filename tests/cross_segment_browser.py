@@ -76,16 +76,16 @@ def run_browser(browser,url,w,folder):
         with p.expect_response(lambda r:r.request.method=='POST' and urlsplit(r.url).path=='/api/assessment' and r.status==200) as r:p.get_by_role('button',name='Podsumuj teraz').click()
         expect(p.locator('[data-action-save]')).to_be_visible();report=r.value.json();assert report['attempted']==2;verify_evidence(report);capture('report-all-evidence-checked')
         # Card selection and viewing review didn't archive or assign.
-        original=core();assert len(original['history']['attempts'])==0 and not original['entries'];assert original['assessment']['samples']['cycle']==1
+        original=core();assert len(original['history']['attempts'])==0 and not original['entries'];assert original['assessment_draft']['answers']['samples']['cycle']==1
         # First recommendation added via actual development control, second via map selection.
         tab('development-tab','.development-focus');expect(p.locator('#development-path')).to_have_attribute('data-focus-id',re.compile('.+'))
         first=p.locator('.development-focus').get_attribute('data-direction-id');p.locator(f'[data-development-add="{first}"]:visible').first.click();plan_selection(first)
-        initial=core();assert set(initial['entries'])=={first};assert initial['history']==original['history'] and initial['assessment']==original['assessment']
+        initial=core();assert set(initial['entries'])=={first};assert initial['history']==original['history'] and initial['assessment_draft']['answers']==original['assessment_draft']['answers']
         tab('map','#results');expect(p.locator('[data-map-choice]')).not_to_have_count(0)
         visible_ids=p.locator('[data-map-choice]').evaluate_all('(nodes)=>nodes.map(n=>n.dataset.mapChoice)');assert first in visible_ids
         second=next(i for i in visible_ids if i!=first);pick_map(second);expect(p.locator(f'#results [data-add="{second}"]')).to_be_visible()
         p.locator(f'#results [data-add="{second}"]').click();plan_selection(second)
-        personal=core();assert set(personal['entries'])=={first,second};assert personal['assessment']==initial['assessment'] and personal['history']==initial['history']
+        personal=core();assert set(personal['entries'])=={first,second};assert personal['assessment_draft']['answers']==initial['assessment_draft']['answers'] and personal['history']==initial['history']
         # Select first via keyboard, verify complete actual catalogue task and both row states.
         catalogue=ctx.request.get(url+'/api/catalog').json()['tasks']
         for id in (first,second):

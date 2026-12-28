@@ -252,3 +252,185 @@ body:has(#assessment:not([hidden]) #workspace-dashboard.studio),body:has(#custom
 .taskfocus .studio-toolbar{justify-content:flex-end}
 .taskfocus .studio-actions{justify-content:flex-end}
 @media(max-width:580px){.taskfocus .studio-toolbar{justify-content:flex-start}}
+
+/* A field note, not a row of equally weighted launch cards. */
+#workspace-dashboard .field-cover{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,23%);background:var(--b-paper,#fcf8ef);color:var(--b-ink,#362f28);border:1px solid var(--b-rule,#d8d1c1);border-radius:8px;margin:6px 0 15px;overflow:hidden}
+#workspace-dashboard .field-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,32%);gap:10px;align-items:center;padding:17px 19px 16px;min-width:0}
+#workspace-dashboard .field-kicker{display:block;color:#80503e;font:650 11px/1.35 system-ui,sans-serif;letter-spacing:.065em;text-transform:uppercase;margin:0 0 5px}
+#workspace-dashboard .field-lead h2{color:inherit;font-family:var(--b-serif,Georgia,serif);font-size:clamp(23px,2.1vw,33px);font-weight:550;letter-spacing:-.04em;line-height:1.04;margin:0 0 6px;overflow-wrap:anywhere}
+#workspace-dashboard .field-lead-copy{min-width:0}
+#workspace-dashboard .field-lead-copy p,#workspace-dashboard .field-how p{max-width:57ch;margin:0 0 10px;color:var(--b-muted,#565650);font-size:13px;line-height:1.45}
+#workspace-dashboard .field-lead .primary{min-height:40px;padding:8px 13px;border:1px solid #954933;border-radius:5px;font:650 13px/1.3 system-ui,sans-serif;color:white;background:#944930;display:inline-flex;align-items:center;gap:12px}
+#workspace-dashboard .field-lead .primary:hover{background:#753a2c}
+#workspace-dashboard .field-lead-art{min-width:0;display:grid;place-items:center;align-self:stretch}
+#workspace-dashboard .field-lead-art svg{display:block;width:100%;height:auto;max-height:134px}
+#workspace-dashboard .field-lead-art figure{margin:0}
+#workspace-dashboard .field-rail{align-self:center;display:grid;align-content:center;padding:8px 16px 8px 17px;border-left:1px solid var(--b-rule,#d8d1c1);min-width:0}
+#workspace-dashboard .field-index{display:grid;grid-template-columns:16px minmax(0,1fr) 12px;gap:6px;align-items:center;min-height:36px;text-align:left;width:100%;padding:5px 0;border:0;border-bottom:1px solid var(--b-rule,#d8d1c1);border-radius:0;color:var(--b-ink,#362f28);background:none;font:650 13px/1.25 system-ui,sans-serif}
+#workspace-dashboard .field-index:hover,#workspace-dashboard .field-how summary:hover{color:#8f432e}
+#workspace-dashboard .field-index-mark{font-size:16px;color:#786550;line-height:1}
+#workspace-dashboard .field-how{margin:4px 0 0;padding:0;border:0}
+#workspace-dashboard .field-how summary{cursor:pointer;color:var(--b-muted,#565650);font-size:12px;line-height:1.4;padding:5px 0;min-height:27px}
+#workspace-dashboard .field-how p{margin:3px 0 0;font-size:12px}
+@media(max-width:980px){
+ #workspace-dashboard .field-cover{grid-template-columns:minmax(0,1fr) minmax(158px,25%)}
+ #workspace-dashboard .field-lead{grid-template-columns:minmax(0,1fr) minmax(100px,28%);padding:14px}
+ #workspace-dashboard .field-rail{padding:7px 10px}
+}
+@media(max-width:650px){
+ #workspace-dashboard .field-cover{grid-template-columns:1fr;margin:3px 0 12px}
+ #workspace-dashboard .field-lead{grid-template-columns:minmax(0,1fr) minmax(86px,30%);padding:12px;gap:4px}
+ #workspace-dashboard .field-lead-copy p{font-size:12px;line-height:1.4}
+ #workspace-dashboard .field-lead-art{align-self:center}
+ #workspace-dashboard .field-rail{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:0 10px;border-left:0;border-top:1px solid var(--b-rule,#d8d1c1);padding:4px 12px 1px}
+ #workspace-dashboard .field-rail .field-kicker{display:none}
+ #workspace-dashboard .field-index{min-height:43px;font-size:12px;border:0}
+ #workspace-dashboard .field-how{grid-column:1/-1;margin:0;border-top:1px solid var(--b-rule,#d8d1c1)}
+ #workspace-dashboard .field-how summary{padding:6px 0;min-height:32px}
+ #workspace-dashboard .field-how p{padding-bottom:7px}
+}
+/* Private plan: real deadline groupings and actual counts from one saved entry. */
+#myplan .pm-agenda-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 11px}
+#myplan .pm-agenda-tab{font:500 12px/1.3 system-ui,sans-serif;min-height:32px;padding:4px 8px;display:inline-flex;align-items:center;gap:5px;border:1px solid #d5cdbe;color:#4f493e;background:transparent;border-radius:4px}
+#myplan .pm-agenda-tab b{font-weight:550}
+#myplan .pm-agenda-tab span{font-variant-numeric:tabular-nums;color:#6b604f}
+#myplan .pm-agenda-tab[aria-pressed=true]{background:#f1e4d7;color:#623b2a;border-color:#97664f;box-shadow:inset 0 -2px #97664f}
+#myplan .pm-plan-practice{margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+#myplan .pm-practice-note{line-height:1.45;font-size:12px;max-width:48ch;color:#554b40}
+#myplan .pm-practice-note:empty{display:none}
+#myplan #history-section .pm-history-detail .pm-archive-key{font-size:12px;margin:6px 0}
+#myplan #history-section .pm-history-detail li.pm-archive-skill{display:grid;grid-template-columns:minmax(120px,1fr) minmax(60px,.7fr) minmax(100px,1.5fr);align-items:center;gap:8px;min-height:24px;line-height:1.35}
+#myplan .pm-archive-track{height:9px;display:flex;border:1px solid #aa9783;border-radius:2px;overflow:hidden}
+#myplan .pm-archive-track i{flex:0 0 0;min-width:0}
+#myplan .pm-archive-hit{background:#527461}
+#myplan .pm-archive-miss{background:repeating-linear-gradient(45deg,#9e694d 0 2px,#f2d9bf 2px 4px)}
+#myplan .pm-archive-unknown{background:#fbf8f2}
+@media(max-width:600px){
+ #myplan .pm-agenda-tab{min-height:40px}
+ #myplan #history-section .pm-history-detail li.pm-archive-skill{grid-template-columns:minmax(0,1.4fr) minmax(55px,.65fr);margin:7px 0;gap:3px 7px}
+ #myplan li.pm-archive-skill span:last-child{grid-column:1/-1}
+}
+@media print{#myplan .pm-agenda-tabs,#myplan .pm-plan-practice{display:none}}
+/* A useful specimen sheet. Raw readings are from the same problem as the CTA. */
+#workspace-dashboard .field-object{display:grid;min-width:0;align-items:center}
+#workspace-dashboard .field-object:has(.field-readout){grid-template-columns:minmax(0,1.35fr) minmax(94px,.8fr);gap:9px}
+#workspace-dashboard .field-lead:has(.field-readout){grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+#workspace-dashboard .field-readout table{border-collapse:collapse;font:550 12px/1.35 ui-monospace,monospace;font-variant-numeric:tabular-nums;width:100%;margin:0;white-space:nowrap;color:#433f35;background:none}
+#workspace-dashboard .field-readout caption{text-align:left;color:#645b4e;font:650 10.5px/1.3 system-ui,sans-serif;letter-spacing:.015em;padding:0 0 4px;white-space:normal}
+#workspace-dashboard .field-readout :is(td,th){border:0;border-top:1px solid #d5ccbd;padding:3px 1px;text-align:left;background:none}
+#workspace-dashboard .field-readout th{font-weight:550;padding-right:5px}
+#workspace-dashboard .field-readout td{text-align:right}
+#workspace-dashboard .field-index-mark svg{display:block;width:16px;height:16px}
+#workspace-dashboard .field-index>svg,#myplan .pm-open-practice svg{width:12px;height:12px;flex-shrink:0}
+#myplan .pm-plan-detail-top.pm-has-task-figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,23%);gap:6px;align-items:center}
+#myplan .pm-plan-heading-copy{min-width:0}
+#myplan .pm-plan-object-figure{margin:0;display:grid;place-items:center}
+#myplan .pm-plan-object-figure svg{width:100%;max-width:180px;height:82px;display:block}
+#myplan .pm-action-row{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap}
+#myplan .pm-action-row .pm-plan-practice,#myplan .pm-action-row .pm-actions{margin:0}
+#myplan .pm-open-practice{display:inline-flex;align-items:center;gap:8px}
+@media(min-width:651px) and (max-width:1000px){
+ #workspace-dashboard .field-object:has(.field-readout){grid-template-columns:minmax(0,1.05fr) minmax(75px,.95fr);gap:5px}
+ #workspace-dashboard .field-readout table{font-size:11px}
+}
+@media(max-width:650px){
+ #workspace-dashboard .field-lead:has(.field-readout){grid-template-columns:minmax(0,1fr) minmax(86px,30%);align-items:start}
+ #workspace-dashboard .field-object:has(.field-readout){display:flex;flex-direction:column;align-items:stretch;gap:1px}
+ #workspace-dashboard .field-object:has(.field-readout) .field-lead-art{align-self:stretch}
+ #workspace-dashboard .field-readout table{font-size:10px}
+ #workspace-dashboard .field-readout caption{font-size:10px}
+ #workspace-dashboard .field-readout :is(td,th){padding-top:1px;padding-bottom:1px}
+ #myplan .pm-plan-detail-top.pm-has-task-figure{grid-template-columns:minmax(0,1fr) minmax(65px,21%);gap:4px}
+ #myplan .pm-plan-object-figure svg{height:60px}
+}
+/* The selected instruction and its completion evidence sit beside the stage
+   drawing on a desktop workbench, not below three decorative thumbnails. */
+@media(min-width:1180px){
+ #workspace-dashboard .studio-task-art{height:142px}
+ #workspace-dashboard .studio-task-art .editorial-task-plate{max-height:140px}
+ #workspace-dashboard #studio-path:has(.studio-stage-rail){display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);grid-template-areas:"heading heading" "tabs instruction" "tools tools" "all all" "note note";column-gap:15px;align-items:start}
+ #workspace-dashboard .studio-path-head{grid-area:heading}
+ #workspace-dashboard .studio-stage-rail{grid-area:tabs;gap:4px;border:0}
+ #workspace-dashboard .studio-stage-art{min-height:43px;padding:0 2px}
+ #workspace-dashboard .studio-stage-art svg{max-height:48px}
+ #workspace-dashboard .studio-stage-label{min-height:33px;padding:0 3px}
+ #workspace-dashboard .studio-stage-label b{font-size:12px}
+ #workspace-dashboard .studio-stage-rail .studio-path-step:after{top:26px;width:10px;right:-6px}
+ #workspace-dashboard #studio-stage-panel{grid-area:instruction;align-self:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;border:0;border-left:1px solid var(--b-rule,#d8d1c1);padding:5px 0 5px 15px;min-height:0}
+ #workspace-dashboard #studio-stage-panel .studio-stage-criterion{padding-left:0;border-left:0}
+ #workspace-dashboard #studio-stage-panel p{font-size:14px;line-height:1.38;color:#3e3a32}
+ #workspace-dashboard .studio-stage-nav{grid-area:tools}
+ #workspace-dashboard .studio-all-stages{grid-area:all}
+ #workspace-dashboard .studio-stage-note{grid-area:note}
+}
+/* A genuine snapshot of unfinished work; never a grade or inferred competence. */
+#workspace-dashboard .field-lead:has(.field-draft){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#workspace-dashboard .field-draft{min-width:0;padding:7px 8px 8px 15px;border-left:1px solid var(--b-rule,#d8d1c1)}
+#workspace-dashboard .field-draft-tally{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 7px}
+#workspace-dashboard .field-draft-tally strong{font:650 30px/1 system-ui,sans-serif;letter-spacing:-.05em;color:var(--b-ink,#362f28);font-variant-numeric:tabular-nums}
+#workspace-dashboard .field-draft-tally small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--b-muted,#565650)}
+#workspace-dashboard .field-draft-tally span{font-size:12px;color:var(--b-muted,#565650)}
+#workspace-dashboard .field-draft-ribbon{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 7px}
+#workspace-dashboard .field-draft-ribbon i,#workspace-dashboard .field-draft-key i{display:inline-grid;place-items:center;min-width:9px;width:13px;height:13px;flex-shrink:0;border:1px solid #a79884;border-radius:1px;background:var(--b-paper,#fcf8ef)}
+#workspace-dashboard .field-draft-ribbon .answer{background:#a68e72;border-color:#816951}
+#workspace-dashboard .field-draft-ribbon .skipped,#workspace-dashboard .field-draft-key .skipped{background:repeating-linear-gradient(45deg,#c7b598 0 1px,#fbf6ed 1px 3px);color:transparent;border-color:#a79884}
+#workspace-dashboard .field-draft-key{display:flex;gap:4px 11px;flex-wrap:wrap;font-size:11.5px;color:var(--b-muted,#565650)}
+#workspace-dashboard .field-draft-key span{display:inline-flex;align-items:center;gap:4px}
+#workspace-dashboard .field-draft-key i{height:9px;width:9px}
+#workspace-dashboard .studio-empty-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px}
+#workspace-dashboard .workspace-local-count{font:650 12px/1.35 system-ui,sans-serif;color:var(--b-ink,#362f28);margin:3px 0}
+#workspace-dashboard #studio-jump{display:none}
+#workspace-dashboard :is(#workspace-recommendation,#workspace-plan,#studio-evidence-status,#studio-detail-title):focus-visible{outline:2px solid #a14d37;outline-offset:3px}
+#workspace-dashboard #studio-detail-title{scroll-margin-block-start:30px}
+#workspace-dashboard .studio-count{flex-shrink:0;white-space:nowrap;line-height:1.2}
+#workspace-dashboard .field-readout table{font-family:system-ui,sans-serif}
+@media(max-width:850px){
+ #workspace-dashboard #studio-jump{display:inline-flex;align-items:center;gap:5px;min-height:44px}
+ #workspace-dashboard .studio-evidence{display:flex;flex-wrap:wrap;justify-content:space-between}
+ #workspace-dashboard .studio-evidence .studio-start{min-height:44px}
+ #workspace-dashboard .studio-node .studio-open-practice{min-width:44px;min-height:44px}
+ #workspace-dashboard .studio-node{grid-template-columns:minmax(0,1fr) 44px}
+ #workspace-dashboard .studio-quick{min-height:44px}
+ #workspace-dashboard .studio-stage-nav .secondary{min-height:44px}
+ #workspace-dashboard .field-lead .primary{min-height:44px}
+ #workspace-dashboard .field-how summary{min-height:44px;display:flex;align-items:center;justify-content:space-between}
+}
+@media(max-width:650px){
+ #workspace-dashboard .field-lead:has(.field-draft){grid-template-columns:1fr;gap:9px}
+ #workspace-dashboard .field-draft{border-left:0;border-top:1px solid var(--b-rule,#d8d1c1);padding:9px 0 0}
+ #workspace-dashboard .field-draft-ribbon i{width:15px;height:10px}
+ #workspace-dashboard .studio-count>span{display:none}
+ #workspace-dashboard .field-readout table{font-size:11px}
+ #workspace-dashboard .field-readout caption{font-size:10px}
+ #workspace-dashboard .studio-evidence .studio-practice-description{flex-basis:100%;margin-bottom:0}
+ #workspace-dashboard .studio-evidence{gap:4px 8px}
+ #workspace-dashboard .field-index{min-height:44px}
+}
+@media(max-width:420px){
+ #workspace-dashboard .studio-stage-label{display:block;min-height:44px;padding-inline:1px}
+ #workspace-dashboard .studio-stage-label .studio-stage-index{margin-right:3px}
+ #workspace-dashboard .studio-stage-label b{overflow-wrap:normal;hyphens:auto}
+ #workspace-dashboard .studio-stage-tab{justify-content:flex-start}
+ #workspace-dashboard .studio-other-task{display:grid;grid-template-columns:1fr;gap:4px;justify-content:stretch}
+ #workspace-dashboard .studio-other-task select{width:100%;min-height:44px}
+}
+
+#workspace-dashboard .studio-track-text{display:none}
+@media(max-width:650px){#workspace-dashboard .studio-track-text{display:inline;font:650 10.5px/1.2 system-ui,sans-serif}#workspace-dashboard .studio-open-practice svg{display:none}}
+/* System high-contrast mode must not erase the selected area or stage, or
+   collapse filled, skipped and unvisited response markers to one shape. */
+@media(forced-colors:active){
+ #workspace-dashboard .studio-node.selected{outline:2px solid Highlight;outline-offset:-2px}
+ #workspace-dashboard .studio-stage-tab[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
+ #workspace-dashboard .studio-stage-tab:focus-visible,#workspace-dashboard .studio-node-select:focus-visible{outline:3px dashed CanvasText;outline-offset:-4px}
+ #workspace-dashboard .field-draft-ribbon i,#workspace-dashboard .field-draft-key i{forced-color-adjust:none;background:Canvas;border:1px dashed CanvasText}
+ #workspace-dashboard .field-draft-ribbon .answer{background:CanvasText;border:1px solid CanvasText}
+ #workspace-dashboard .field-draft-ribbon .skipped,#workspace-dashboard .field-draft-key .skipped{background:Canvas;border:3px double CanvasText}
+ #workspace-dashboard :is(.studio-marks,.studio-legend) i{forced-color-adjust:none;background:Canvas;color:CanvasText;border:1px solid CanvasText}
+ #workspace-dashboard :is(.studio-marks,.studio-legend) .right{border:2px solid CanvasText}
+ #workspace-dashboard :is(.studio-marks,.studio-legend) .review{border:2px double CanvasText}
+ #workspace-dashboard :is(.studio-marks,.studio-legend) .waiting{border-style:dashed}
+}
+@media(max-width:850px){
+ #workspace-dashboard #studio-evidence-status .workspace-link,#workspace-dashboard .studio-register-cell .workspace-link,#workspace-dashboard .studio-all-stages summary,#workspace-dashboard .studio-tools button{min-height:44px;display:inline-flex;align-items:center}
+}

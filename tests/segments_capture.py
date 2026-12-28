@@ -93,7 +93,9 @@ def run_browser(browser,url,w,folder):
         p.locator('#custom-create').click();expect(p.locator('#custom-dialog')).to_be_visible()
         p.locator('#custom-title').fill(title);p.locator('#custom-description').fill('Porównaj trzy wyniki z dokumentacji przykładowego stanowiska i opisz rozbieżności.')
         p.locator('#custom-success').fill('Tabela zawiera trzy wiersze z poprawnymi jednostkami.')
-        p.locator('#custom-skill').select_option(skill);p.locator('#custom-secondary-1').select_option(secondary);p.locator('#custom-minutes').fill(str(minutes));p.locator('#custom-task-status').select_option(status);p.locator('#custom-onsite').set_checked(onsite)
+        p.locator('#custom-skill').select_option(skill)
+        if p.locator('.custom-editor-additional').count() and p.locator('.custom-editor-additional').get_attribute('open') is None: p.locator('.custom-editor-additional>summary').click()
+        p.locator('#custom-secondary-1').select_option(secondary);p.locator('#custom-minutes').fill(str(minutes));p.locator('#custom-task-status').select_option(status);p.locator('#custom-onsite').set_checked(onsite)
         p.locator('#custom-save').click();expect(p.locator('#custom-dialog')).to_be_hidden()
     try:
         p.goto(url,wait_until='networkidle');expect(p.locator('#studio-path')).to_have_attribute('data-focus-id',re.compile('.+'))

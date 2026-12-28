@@ -3,16 +3,22 @@
 // Practice is an independent, temporary learning space. These requests never
 // update assessment answers, the personal plan, an archived score or a profile.
 const practiceWorkspace = el('lab-workspace');
+const PRACTICE_V1='practice-v1', PRACTICE_V2='practice-v2';
+// The URL is only an explicit legacy preview, not a stored user setting.
+const practiceRequestedEdition=new URLSearchParams(location.search).get('practice-edition')==='1'?1:2;
+const practicePreferReview=new URLSearchParams(location.search).get('practice-review')!=='0';
 const practiceState = {
  catalog:null, id:null, variant:0, exercise:null,
  selected:null, feedback:null, busy:false, view:'diagram', sequence:0, controller:null,
 };
+const practiceModeSwitch = () => typeof window.casebookModeSwitch === 'function' ? window.casebookModeSwitch(false) : '';
 const practiceVisible = () => !practiceWorkspace.hidden;
 const practiceEscape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const practiceId = value => typeof value==='string' && /^[a-z0-9-]+$/.test(value);
 const iconNext = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 8h7M9 4l4 4-4 4" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const iconPrevious = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 8H4M7 4 3 8l4 4" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function practiceViewLeft(){
+ practiceWorkspace.dispatchEvent(new Event('aivadir:lab-left'));
  practiceState.sequence++;
  practiceState.controller?.abort();
  practiceState.controller=null;
@@ -34,25 +40,56 @@ function practiceCurrent(ticket){
 class PracticeError extends Error {
  constructor(message,status=0){super(message);this.status=status;}
 }
+// Navigation cancellation and a response deadline are independent. If the
+// active request times out, preserve the current ticket so its caller can show
+// a retry instead of silently abandoning the busy UI. Includes JSON body read.
 async function practiceFetch(path,ticket,data){
- const response=await fetch('/api/practice'+path,{
-  method:data?'POST':'GET',
-  ...(data?{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{}),
-  signal:ticket.signal,
- });
- if(!response.ok){
-  throw new PracticeError([409,422].includes(response.status)?'Zestaw ćwiczeń się zmienił. Wczytaj ponownie aktualny wariant.':'Nie udało się połączyć z laboratorium.',response.status);
+ const controller=new AbortController();let expired=false;
+ const cancel=()=>controller.abort();
+ ticket.signal.addEventListener('abort',cancel,{once:true});
+ if(ticket.signal.aborted)cancel();
+ const deadline=setTimeout(()=>{expired=true;cancel();},15000);
+ try{
+  const response=await fetch('/api/practice'+path,{
+   method:data?'POST':'GET',
+   ...(data?{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{}),
+   signal:controller.signal,
+  });
+  if(!response.ok){
+   throw new PracticeError([409,422].includes(response.status)?'Zestaw ćwiczeń się zmienił. Wczytaj ponownie aktualny wariant.':'Nie udało się połączyć z laboratorium.',response.status);
+  }
+  let payload;
+  try{payload=await response.json();}catch{throw new PracticeError('Serwer nie zwrócił prawidłowych danych.');}
+  if(!payload||typeof payload!=='object')throw new PracticeError('Serwer nie zwrócił prawidłowych danych.');
+  return payload;
+ }catch(error){
+  if(expired&&!ticket.signal.aborted)throw new PracticeError('Brak odpowiedzi serwera przez 15 s. Spróbuj ponownie.');
+  throw error;
+ }finally{
+  clearTimeout(deadline);ticket.signal.removeEventListener('abort',cancel);
  }
- let payload;
- try{payload=await response.json();}catch{throw new PracticeError('Serwer nie zwrócił prawidłowych danych.');}
- if(!payload||typeof payload!=='object')throw new PracticeError('Serwer nie zwrócił prawidłowych danych.');
- return payload;
 }
 function practiceValidCatalog(value){
- return typeof value.version==='string'&&value.version.length>0&&Array.isArray(value.exercises)&&
+ return [PRACTICE_V1,PRACTICE_V2].includes(value.version)&&Array.isArray(value.exercises)&&
  new Set(value.exercises.map(v=>v?.id)).size===value.exercises.length&&value.exercises.every(e=>e&&practiceId(e.id)&&typeof e.title==='string'&&
  typeof e.skill==='string'&&typeof e.summary==='string'&&Number.isInteger(e.variants)&&e.variants>0&&e.variants<=50);
 }
+// Negotiate only while opening a new, empty exercise. A server that predates
+// the edition parameter may ignore it and return v1 directly. A strict old
+// server may reject it: fall back to the known, unversioned v1 catalog only.
+async function practiceReadCatalog(ticket){
+ let catalog,edition=practiceRequestedEdition;
+ try{catalog=await practiceFetch(edition===2?'?edition=2':'',ticket);}
+ catch(error){
+  if(edition!==2||![404,422].includes(error?.status)||!practiceCurrent(ticket))throw error;
+  edition=1;catalog=await practiceFetch('',ticket);
+ }
+ if(!practiceValidCatalog(catalog)||(edition===1&&catalog.version!==PRACTICE_V1))throw new PracticeError('Katalog ćwiczeń jest niedostępny.');
+ return catalog;
+}
+function practiceDetailPath(id,variant,version){return '/'+encodeURIComponent(id)+'?variant='+variant+(version===PRACTICE_V2?'&edition=2':'');}
+function practiceCheckPath(id,version,illustrated=false){const query=version===PRACTICE_V2?'?edition=2':'';return '/'+encodeURIComponent(id)+'/check'+query+(illustrated?(query?'&':'?')+'review=1':'');}
+function practiceCanReview(e){return e.version===PRACTICE_V2&&practicePreferReview&&['diagnosis','precision','planning','systems'].includes(e.skill)&&typeof window.practiceReviewMarkup==='function';}
 function practiceValidExercise(value,meta,variant,catalogVersion){
  return value.id===meta.id&&value.variant===variant&&value.variants===meta.variants&&value.version===catalogVersion&&value.skill===meta.skill&&
  typeof value.title==='string'&&typeof value.scenario==='string'&&typeof value.question==='string'&&
@@ -84,25 +121,44 @@ function openPractice(){
   loadPracticeCatalog(true);
  }
 }
-async function loadPracticeCatalog(focus=false){
+// Explicit deep link from personal progress; never substitute another exercise
+// for an unavailable requested ID. A failed deep link only offers a retry.
+function openPracticeById(exerciseId){
+ selectView('practice');el('heading').textContent='Laboratorium praktyczne';
+ practiceViewLeft();practiceState.exercise=null;practiceState.selected=null;practiceState.feedback=null;practiceState.busy=false;
+ if(!practiceId(exerciseId)){
+  practiceWorkspace.innerHTML=practiceModeSwitch()+'<p role="status">To ćwiczenie nie jest dostępne.</p>';return;
+ }
+ if(practiceState.catalog?.exercises.some(e=>e.id===exerciseId)){loadPracticeExercise(exerciseId,0,true);return;}
+ loadPracticeCatalog(true,exerciseId);
+}
+async function loadPracticeCatalog(focus=false,requestedId=null,requestedVariant=0){
  const ticket=practiceTicket();
- practiceWorkspace.innerHTML='<div class="practice-loading" role="status">Wczytuję katalog ćwiczeń…</div>';
+ practiceWorkspace.innerHTML=practiceModeSwitch()+'<div class="practice-loading" role="status">Wczytuję katalog ćwiczeń…</div>';
  try{
-  const catalog=await practiceFetch('',ticket);
+  const catalog=await practiceReadCatalog(ticket);
   if(!practiceCurrent(ticket))return;
-  if(!practiceValidCatalog(catalog))throw new PracticeError('Katalog ćwiczeń jest niedostępny.');
   practiceState.catalog=catalog;practiceState.id=null;
   if(!catalog.exercises.length){
    practiceState.catalog=null;
-   practiceWorkspace.innerHTML='<div class="practice-error"><h2>Brak dostępnych ćwiczeń</h2><p role="status">Katalog jest pusty. Wczytaj ponownie, jeśli ćwiczenia zostały dodane.</p><button id="practice-retry" class="secondary">Wczytaj katalog</button></div>';
-   practiceWorkspace.querySelector('#practice-retry').onclick=()=>loadPracticeCatalog(true);return;
+   practiceWorkspace.innerHTML=practiceModeSwitch()+'<div class="practice-error"><h2>Brak dostępnych ćwiczeń</h2><p role="status">Katalog jest pusty. Wczytaj ponownie, jeśli ćwiczenia zostały dodane.</p><button id="practice-retry" class="secondary">Wczytaj katalog</button></div>';
+   practiceWorkspace.querySelector('#practice-retry').onclick=()=>loadPracticeCatalog(true,requestedId,requestedVariant);return;
   }
-  await loadPracticeExercise(catalog.exercises[0].id,0,focus);
+  if(requestedId&&!catalog.exercises.some(e=>e.id===requestedId)){
+   practiceWorkspace.innerHTML=practiceModeSwitch()+'<p role="status">Wybrane ćwiczenie nie jest już dostępne.</p><button id="practice-retry" class="secondary">Wczytaj ponownie</button>';
+   practiceWorkspace.querySelector('#practice-retry').onclick=()=>loadPracticeCatalog(true,requestedId,requestedVariant);return;
+  }
+  const chosen=requestedId||catalog.exercises[0].id,meta=catalog.exercises.find(item=>item.id===chosen);
+  if(!Number.isInteger(requestedVariant)||requestedVariant<0||requestedVariant>=meta.variants){
+   practiceWorkspace.innerHTML=practiceModeSwitch()+'<p role="status">Wybrany wariant nie występuje w obecnej edycji.</p><button id="practice-retry" class="secondary">Wczytaj pierwszy wariant</button>';
+   practiceWorkspace.querySelector('#practice-retry').onclick=()=>loadPracticeCatalog(true,chosen,0);return;
+  }
+  await loadPracticeExercise(chosen,requestedVariant,focus);
  }catch(error){
   if(!practiceCurrent(ticket))return;
-  practiceWorkspace.innerHTML='<div class="practice-error"><h2>Laboratorium jest chwilowo niedostępne.</h2><p role="status"></p><button id="practice-retry" class="secondary">Spróbuj ponownie</button></div>';
+  practiceWorkspace.innerHTML=practiceModeSwitch()+'<div class="practice-error"><h2>Laboratorium jest chwilowo niedostępne.</h2><p role="status"></p><button id="practice-retry" class="secondary">Spróbuj ponownie</button></div>';
   practiceWorkspace.querySelector('[role=status]').textContent=error instanceof PracticeError?error.message:'Nie udało się wczytać ćwiczeń. Sprawdź połączenie.';
-  practiceWorkspace.querySelector('#practice-retry').onclick=()=>loadPracticeCatalog(true);
+  practiceWorkspace.querySelector('#practice-retry').onclick=()=>loadPracticeCatalog(true,requestedId,requestedVariant);
  }
 }
 function practiceSidebar(){
@@ -187,7 +243,8 @@ function practiceBody(state,errorMessage=''){
   return chrome+`<div class="practice-task-status" role="status">${errorMessage?practiceEscape(errorMessage):'Wczytuję dane do wariantu…'}</div>${errorMessage?'<button id="practice-retry" class="secondary">Spróbuj ponownie</button>':''}`;
  }
  const result=state.feedback;
- const feedback=result?`<div class="practice-result ${result.correct?'correct':'review'}"><div class="result-head"><span class="practice-result-icon" aria-hidden="true">${result.correct?'✓':'!'}</span><b>${result.correct?'Trafna odpowiedź':'Wróć do rozwiązania'}</b></div><p>${practiceEscape(result.explanation)}</p>${!result.correct?`<p><b>Poprawna odpowiedź:</b> ${practiceEscape(e.choices[result.correct_choice])}</p>`:''}</div>`:'';
+ const review=result&&typeof window.practiceReviewMarkup==='function'?window.practiceReviewMarkup(e,state.selected,result):'';
+ const feedback=result?`<div class="practice-result ${result.correct?'correct':'review'}"><div class="result-head"><span class="practice-result-icon" aria-hidden="true">${result.correct?'✓':'!'}</span><b>${result.correct?'Trafna odpowiedź':'Wróć do rozwiązania'}</b></div>${review?'':`<p>${practiceEscape(result.explanation)}</p>`}${!result.correct?`<p><b>Poprawna odpowiedź:</b> ${practiceEscape(e.choices[result.correct_choice])}</p>`:''}</div>`:'';
  return chrome+`<div class="lab-bench"><section class="lab-observations" aria-label="Dane i warunki">${practiceBrief(e)}${practiceTable(e)}</section>
  <section class="lab-decision" aria-label="Twoja odpowiedź"><div class="lab-step-label">Twoja decyzja <span>Wybierz jedną odpowiedź</span></div>
  <fieldset id="practice-choices" class="assessment-options" ${state.busy||result?'disabled':''}><legend>${practiceEscape(e.question)}</legend>
@@ -195,10 +252,11 @@ function practiceBody(state,errorMessage=''){
  <div class="question-actions practice-actions"><button class="primary" id="practice-check" ${state.selected===null||state.busy||result?'disabled':''}>${state.busy?'Sprawdzam…':'Sprawdź odpowiedź'}</button>
  ${result?'<button class="secondary" id="practice-repeat">Spróbuj ponownie</button>':'<button class="text-btn" data-practice-clear>Wyczyść wybór</button>'}</div>
  <div id="practice-feedback" aria-live="polite" aria-atomic="true">${feedback}${errorMessage?`<div class="practice-result review"><p>${practiceEscape(errorMessage)}</p>${state.feedback?'':'<button id="practice-retry" class="secondary">Spróbuj ponownie</button>'}</div>`:''}</div>
- <p class="practice-local-label">To trening. Wynik nie zmienia raportu ani historii.</p></section></div>`;
+ ${review}${review?`<details class="pr-text"><summary>Pełne wyjaśnienie tekstowe</summary><p>${practiceEscape(result.explanation)}</p></details>`:''}
+ <p class="practice-local-label">To trening. Wynik nie zmienia raportu ani historii.${e.version===PRACTICE_V2?' · Edycja 2 ćwiczeń.':practiceRequestedEdition===2?' · Starsza edycja ćwiczeń.':''}</p></section></div>`;
 }
 function renderPractice(focus=false,error=''){
- practiceWorkspace.innerHTML=`
+ practiceWorkspace.innerHTML=`${practiceModeSwitch()}
  <div class="practice-layout">${practiceSidebar()}<article class="practice-main" aria-label="Aktualne ćwiczenie">${practiceBody(practiceState,error)}</article></div>`;
  if(focus)practiceFocus('#practice-focus');
 }
@@ -209,7 +267,7 @@ async function loadPracticeExercise(id,variant,focus=false){
  practiceState.id=id;practiceState.variant=variant;practiceState.exercise=null;practiceState.selected=null;practiceState.feedback=null;practiceState.busy=false;practiceState.view='diagram';
  renderPractice(focus);
  try{
-  const e=await practiceFetch('/'+encodeURIComponent(id)+'?variant='+variant,ticket);
+  const e=await practiceFetch(practiceDetailPath(id,variant,practiceState.catalog.version),ticket);
   if(!practiceCurrent(ticket))return;
   if(!practiceValidExercise(e,meta,variant,practiceState.catalog.version)){
    throw new PracticeError('Zestaw ćwiczeń lub jego dane się zmieniły. Wczytaj ponownie katalog.',409);
@@ -224,12 +282,13 @@ async function loadPracticeExercise(id,variant,focus=false){
   if(!practiceCurrent(ticket))return;
   const outdated=error instanceof PracticeError&&[409,422].includes(error.status);
   renderPractice(false,error instanceof PracticeError?error.message:'Nie udało się wczytać wariantu.');
-  if(outdated)practiceWorkspace.querySelector('#practice-retry').onclick=()=>{practiceState.catalog=null;loadPracticeCatalog(true);};
+  if(outdated)practiceWorkspace.querySelector('#practice-retry').onclick=()=>{practiceState.catalog=null;loadPracticeCatalog(true,id,variant);};
  }
 }
-async function checkPractice(){
+async function checkPractice(withReview=true){
  const {exercise:e,selected}=practiceState;
  if(!e||!practiceVisible()||!Number.isInteger(selected)||selected<0||selected>=e.choices.length||practiceState.busy||practiceState.feedback)return;
+ const illustrated=withReview!==false&&practiceCanReview(e);
  const ticket=practiceTicket();
  practiceState.busy=true;
  const buttons=()=>practiceWorkspace.querySelector('#practice-check');
@@ -237,8 +296,9 @@ async function checkPractice(){
  buttons().disabled=true;buttons().textContent='Sprawdzam…';options().disabled=true;
  practiceWorkspace.querySelector('#practice-feedback').textContent='Sprawdzam odpowiedź…';
  try{
-  const r=await practiceFetch('/'+encodeURIComponent(e.id)+'/check',ticket,{variant:e.variant,choice:selected,version:e.version});
+  const r=await practiceFetch(practiceCheckPath(e.id,e.version,illustrated),ticket,{variant:e.variant,choice:selected,version:e.version});
   if(!practiceCurrent(ticket))return;
+  if([PRACTICE_V1,PRACTICE_V2].includes(r.version)&&r.version!==e.version)throw new PracticeError('Zestaw ćwiczeń się zmienił. Wczytaj ponownie aktualny wariant.',409);
   if(typeof r.correct!=='boolean'||typeof r.explanation!=='string'||r.version!==e.version||!Number.isInteger(r.correct_choice)||r.correct_choice<0||r.correct_choice>=e.choices.length||r.correct!==(selected===r.correct_choice)){
    throw new PracticeError('Serwer zwrócił niespójny wynik. Spróbuj ponownie.');
   }
@@ -256,8 +316,11 @@ async function checkPractice(){
   const msg=document.createElement('p');msg.textContent=error instanceof PracticeError?error.message:'Nie udało się sprawdzić odpowiedzi. Spróbuj ponownie.';feedback.append(msg);
   const retry=document.createElement('button');retry.id='practice-retry';retry.className='secondary';retry.textContent='Spróbuj ponownie';
   const outdated=error instanceof PracticeError&&[409,422].includes(error.status);
-  retry.onclick=outdated?()=>{practiceState.catalog=null;loadPracticeCatalog(true);}:checkPractice;
+  retry.onclick=outdated?()=>{practiceState.catalog=null;loadPracticeCatalog(true,e.id,e.variant);}:()=>checkPractice(illustrated);
   feedback.append(retry);
+  // An optional explanation failure must never trap the learner. A plain
+  // retry is an explicit action with exactly the same pinned revision.
+  if(illustrated&&error?.status!==409){const plain=document.createElement('button');plain.id='practice-text-only';plain.className='text-btn';plain.textContent='Sprawdź tekstowo';plain.onclick=()=>checkPractice(false);feedback.append(plain);}
   if(outdated){buttons().disabled=true;options().disabled=true;}
  }
 }

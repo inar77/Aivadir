@@ -23,7 +23,9 @@ function editorialMethodGlyph(skill){
 function editorialWorksheet(skill,x,y,s=1){
  return `<g transform="translate(${x} ${y}) scale(${s})" stroke-linejoin="round"><path d="M2 5h76v60H2Z" fill="${editorialSand}" stroke="${editorialInk}" stroke-width="1.3"/><path d="M1 1h74v60H1Z" fill="${editorialPaper}" stroke="${editorialInk}" stroke-width="1.4"/><path d="M6 48h64M6 54h38" stroke="#a8b6b9"/><g transform="translate(6 3)">${editorialMethodGlyph(skill)}</g></g>`;
 }
-function editorialStageArt(skill,n){
+function editorialStageArt(skill,n,taskId){
+ const specific=typeof exerciseIllustration==='function'?exerciseIllustration(taskId,n):'';
+ if(specific)return specific;
  const advanced=advancedTechnicalArt(skill,n)||advancedOperationsArt(skill,n);
  if(advanced)return advanced;
  const frame=`<svg class="development-step-scene" viewBox="0 0 220 124" aria-hidden="true" focusable="false"><path d="M18 92 108 108 201 78 109 62Z" fill="#e1e6e2" stroke="#a9b5b4" stroke-width="1.1"/>`;
@@ -32,6 +34,8 @@ function editorialStageArt(skill,n){
  return frame+`<g transform="rotate(-7 63 58)">${editorialWorksheet(skill,24,20,.89)}</g>`+editorialWorksheet(skill,118,36,.9)+`<path d="M85 22c18-14 40-12 54 1m-8-1 9 2-1-8" fill="none" stroke="${editorialWarm}" stroke-width="2.1" stroke-linejoin="round"/></svg>`;
 }
 function editorialTaskPlate(item){
+ const specific=typeof exerciseIllustration==='function'?exerciseIllustration(item.id,0):'';
+ if(specific)return specific;
  const skill=item.skill_id;
  const advanced=advancedTechnicalArt(skill,0)||advancedOperationsArt(skill,0);
  if(advanced)return advanced;

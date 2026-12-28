@@ -1,0 +1,8 @@
+{
+  "synthetic_response_files_identical": true,
+  "synthetic_response_file_sha256": "c1c0828110620d33353f34202b53adcadf6a519175292930291e5cf0c0ed44a2",
+  "valid_canonical_sha256": "bdf1dd6bdeb8ff066daf52c03b6875dc2454b804560fcc1ff9baf0b59cdee5a1",
+  "openapi_equal_after": true,
+  "openapi_before_sorted_json_sha256": "dc4ae51a73c66695f736fdb16cba34097d7f6e87b02654233773feb3b799b635",
+  "assessment_py_sha256": "5d715df2f842f819107fceb1d42a542850701d55aa7b92dee5509291c7de1c05"
+}

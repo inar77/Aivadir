@@ -76,6 +76,7 @@ function renderDevelopmentMap(report) {
    <li><i class="dm-fragment dm-fragment--unattempted" aria-hidden="true"></i><span><span aria-hidden="true">○ </span>Bez odpowiedzi</span></li>
   </ul>
  </div>
+ <button type="button" class="dev-mobile-jump" data-dev-jump-focus>Wróć do wybranego zadania <span aria-hidden="true">↑</span></button>
  <ul class="dm-routes">${Array.from(groups.entries(),renderGroup).join('')}</ul>
  </section>`;
 }

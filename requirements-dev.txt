@@ -1,0 +1,5 @@
+-r requirements.txt
+# Verified with the local browser regression suite. No runtime dependency.
+playwright==1.62.0
+pillow==13.0.0
+pypdf==6.21.4

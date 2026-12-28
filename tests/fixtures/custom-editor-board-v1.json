@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "b71be7b2-063f-4a78-89c1-dc975f7f1d96",
+      "title": "Kontrola wyników czujnika",
+      "description": "Porównaj trzy przykładowe odczyty z zakresem referencyjnym.",
+      "success": "Tabela trzech odczytów z jednostkami i oznaczeniem każdego odchylenia.",
+      "skill_id": "precision",
+      "secondary_skill_ids": [
+        "diagnosis"
+      ],
+      "sector": "all",
+      "minutes": 45,
+      "onsite": false,
+      "topics": [],
+      "status": "planned"
+    }
+  ]
+}

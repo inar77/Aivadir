@@ -1,0 +1,192 @@
+{
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "request_limit": 524288,
+  "valid_sha256": "bdf1dd6bdeb8ff066daf52c03b6875dc2454b804560fcc1ff9baf0b59cdee5a1",
+  "results": [
+    {
+      "path": "/api/assessment",
+      "shape": "outer extra keys",
+      "bytes": 364196,
+      "n": 3,
+      "median_ms": 43.022,
+      "peak_traced_kib": 23199.6
+    },
+    {
+      "path": "/api/development",
+      "shape": "outer extra keys",
+      "bytes": 364196,
+      "n": 3,
+      "median_ms": 83.751,
+      "peak_traced_kib": 23199.2
+    },
+    {
+      "path": "/api/career-exploration",
+      "shape": "outer extra keys",
+      "bytes": 364196,
+      "n": 3,
+      "median_ms": 87.841,
+      "peak_traced_kib": 23199.0
+    },
+    {
+      "path": "/api/custom/match",
+      "shape": "outer extra keys",
+      "bytes": 364501,
+      "n": 3,
+      "median_ms": 89.743,
+      "peak_traced_kib": 23201.3
+    },
+    {
+      "path": "/api/custom/restore",
+      "shape": "outer extra keys",
+      "bytes": 364186,
+      "n": 3,
+      "median_ms": 95.416,
+      "peak_traced_kib": 23198.5
+    },
+    {
+      "path": "/api/suggest",
+      "shape": "outer extra keys",
+      "bytes": 364093,
+      "n": 3,
+      "median_ms": 106.385,
+      "peak_traced_kib": 23197.7
+    },
+    {
+      "path": "/api/plan/restore",
+      "shape": "outer extra keys",
+      "bytes": 364288,
+      "n": 3,
+      "median_ms": 99.699,
+      "peak_traced_kib": 23200.2
+    },
+    {
+      "path": "/api/plan/summary?today=2026-12-28",
+      "shape": "outer extra keys",
+      "bytes": 363944,
+      "n": 3,
+      "median_ms": 139.452,
+      "peak_traced_kib": 48750.4
+    },
+    {
+      "path": "/api/tasks/line/check",
+      "shape": "outer extra keys",
+      "bytes": 363902,
+      "n": 3,
+      "median_ms": 50.88,
+      "peak_traced_kib": 23197.1
+    },
+    {
+      "path": "/api/practice/diagnosis-delay/check",
+      "shape": "outer extra keys",
+      "bytes": 363938,
+      "n": 3,
+      "median_ms": 65.702,
+      "peak_traced_kib": 23197.2
+    },
+    {
+      "path": "/api/assessment",
+      "shape": "nested answer map",
+      "bytes": 439143,
+      "n": 3,
+      "median_ms": 95.034,
+      "peak_traced_kib": 23907.3
+    },
+    {
+      "path": "/api/development",
+      "shape": "nested answer map",
+      "bytes": 439143,
+      "n": 3,
+      "median_ms": 90.361,
+      "peak_traced_kib": 23906.9
+    },
+    {
+      "path": "/api/career-exploration",
+      "shape": "nested answer map",
+      "bytes": 439143,
+      "n": 3,
+      "median_ms": 102.557,
+      "peak_traced_kib": 23906.8
+    },
+    {
+      "path": "/api/custom/match",
+      "shape": "nested answer map",
+      "bytes": 439448,
+      "n": 3,
+      "median_ms": 94.998,
+      "peak_traced_kib": 23908.6
+    },
+    {
+      "path": "/api/assessment",
+      "shape": "nested profile keys",
+      "bytes": 364196,
+      "n": 3,
+      "median_ms": 112.163,
+      "peak_traced_kib": 23590.3
+    },
+    {
+      "path": "/api/suggest",
+      "shape": "profile skills too many",
+      "bytes": 463999,
+      "n": 3,
+      "median_ms": 101.419,
+      "peak_traced_kib": 23539.1
+    },
+    {
+      "path": "/api/custom/restore",
+      "shape": "custom task extra keys",
+      "bytes": 364186,
+      "n": 3,
+      "median_ms": 115.08,
+      "peak_traced_kib": 23979.8
+    },
+    {
+      "path": "/api/custom/restore",
+      "shape": "custom many invalid tasks",
+      "bytes": 200023,
+      "n": 3,
+      "median_ms": 6.614,
+      "peak_traced_kib": 4184.2
+    },
+    {
+      "path": "/api/plan/restore",
+      "shape": "legacy embedded answer extra keys",
+      "bytes": 364288,
+      "n": 3,
+      "median_ms": 53.755,
+      "peak_traced_kib": 23590.8
+    },
+    {
+      "path": "/api/plan/restore",
+      "shape": "legacy embedded answer map",
+      "bytes": 464235,
+      "n": 3,
+      "median_ms": 115.373,
+      "peak_traced_kib": 23931.8
+    },
+    {
+      "path": "/api/plan/restore",
+      "shape": "legacy many plan entries",
+      "bytes": 439247,
+      "n": 3,
+      "median_ms": 118.332,
+      "peak_traced_kib": 24713.5
+    },
+    {
+      "path": "/api/plan/restore",
+      "shape": "legacy nested entry fields",
+      "bytes": 364269,
+      "n": 3,
+      "median_ms": 111.111,
+      "peak_traced_kib": 25079.8
+    },
+    {
+      "path": "/api/plan/restore",
+      "shape": "legacy history nested fields",
+      "bytes": 364626,
+      "n": 3,
+      "median_ms": 94.664,
+      "peak_traced_kib": 25155.7
+    }
+  ]
+}

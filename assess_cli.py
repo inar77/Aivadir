@@ -1,11 +1,15 @@
 """Dobrowolne próby rozwojowe w terminalu. Uruchom przez python -m assess_cli."""
 from argparse import ArgumentParser
+import os
 from pathlib import Path
 
-from assessment import AssessmentAnswers, evaluate_assessment
+from assessment import AssessmentAnswers, BANK_VERSION, METHOD_VERSION, evaluate_assessment
 from assessment_catalog import BEHAVIOR_OPTIONS, CAPABILITIES, SAMPLES
 from catalog import GOALS, SECTORS, SKILLS, STYLE, TOPICS
 from engine import Profile
+from history import AttemptHistory
+from journal_seal import sealed_revision
+from journal_v3 import DraftAnswers, ENCODING, LocalDraft, LocalJournalV3, classify_draft
 from planner import Journal, PlanEntry
 
 
@@ -81,23 +85,57 @@ def print_report(report: dict) -> None:
         print(f"  Kryterium: {duty['success']}")
 
 
+def _private_create(filename: str, flags: int) -> int:
+    # Native exclusive creation from mode 'x'; restrict POSIX permissions even
+    # under a permissive umask. Windows additionally relies on directory ACLs.
+    return os.open(filename, flags, 0o600)
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--save", type=Path, help="Zapisz dziennik JSON do nowego pliku.")
+    outputs = parser.add_mutually_exclusive_group()
+    outputs.add_argument("--save", type=Path, help=(
+        "Zapisz dotychczasowy plik v1 (w WWW odzyskasz plan, bez wznowienia odpowiedzi)."))
+    outputs.add_argument("--save-v3", type=Path, metavar="PLIK", help=(
+        "Zapisz plik v3 do wznowienia odpowiedzi w WWW. Plik nie jest szyfrowany."))
     args = parser.parse_args()
+    target = args.save_v3 or args.save
+    revision: tuple[str, str] | None = None
+    if args.save_v3:
+        if args.save_v3.exists():
+            parser.exit(1, "Plik już istnieje. Wybierz nową nazwę.\n")
+        if not sealed_revision():
+            parser.exit(1, "Nie potwierdzono wersji prób. Nie rozpoczęto zapisu v3.\n")
+        # Only answers collected AFTER this point may be assigned these versions.
+        revision = (BANK_VERSION, METHOD_VERSION)
     try:
         profile = read_profile()
         answers = read_answers()
         report = evaluate_assessment(profile, answers)
         print_report(report)
-        if args.save:
+        if target:
             duties = report["duties"][:3]
             choice = choose("Które ćwiczenie dodać do własnego planu?", [d["title"] for d in duties]) if duties else None
             entries = {duties[choice]["id"]: PlanEntry(duty=True)} if choice is not None else {}
-            journal = Journal(version=1, profile=profile, entries=entries, samples={}, assessment=answers)
-            with args.save.open("x", encoding="utf-8") as file:
-                file.write(journal.model_dump_json(indent=2) + "\n")
-            print(f"Zapisano plan do {args.save}")
+            if revision is not None:
+                draft = LocalDraft(encoding=ENCODING, bank_version=revision[0],
+                                   method_version=revision[1], answers=DraftAnswers(**answers.model_dump()),
+                                   saved_snapshot_id=None)
+                assessed = (report.get("bank_version"), report.get("method_version"))
+                if assessed != revision or classify_draft(draft) != "ready":
+                    parser.exit(1, "Nie można potwierdzić wersji tych odpowiedzi. Nie zapisano pliku.\n")
+                journal = LocalJournalV3(
+                    version=3, profile=profile, entries=entries, samples={}, assessment_draft=draft,
+                    history=AttemptHistory(version=1, attempts=[], active_attempt_id=None), detached_drafts=[])
+            else:
+                journal = Journal(version=1, profile=profile, entries=entries, samples={}, assessment=answers)
+            # Prepare the validated document before creating its destination.
+            document = journal.model_dump_json(indent=2) + "\n"
+            with open(target, "x", encoding="utf-8", opener=_private_create if args.save_v3 else None) as file:
+                file.write(document)
+            print(f"Zapisano plan do {target}")
+            if args.save_v3:
+                print("Plik zawiera profil i własne odpowiedzi; nie jest szyfrowany. Historia pozostaje pusta do świadomego zapisania próby w aplikacji.")
     except (KeyboardInterrupt, EOFError):
         parser.exit(1, "\nPrzerwano ocenę.\n")
     except OSError as error:

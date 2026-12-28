@@ -8,9 +8,11 @@ from fractions import Fraction
 from typing import Annotated, Literal
 from unicodedata import category as unicode_category
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import Discriminator, Tag, Field, field_validator, model_validator
+from bounded_record import BoundedRecord
 
 from assessment import AssessmentAnswers, Evidence, collect_evidence
+from revision_pin import PinnedAssessmentRequest
 from assessment_catalog import CAPABILITIES
 from catalog import TOPICS
 from engine import Profile
@@ -35,8 +37,15 @@ SITE_BLOCKER = "Wymaga pracy na miejscu"
 CATEGORY_ORDER = {"strength": 0, "develop": 1, "explore": 2}
 
 
-class _Record(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+class _Record(BoundedRecord):
+    pass
+
+
+def _distinct_requirements(required, topics):
+    if len(set(required)) != len(required):
+        raise ValueError("Wymagane obszary nie mogą się powtarzać.")
+    if len(set(topics)) != len(topics):
+        raise ValueError("Zainteresowania nie mogą się powtarzać.")
 
 
 class CustomTask(_Record):
@@ -67,11 +76,7 @@ class CustomTask(_Record):
 
     @model_validator(mode="after")
     def check_members(self):
-        required = (self.skill_id, *self.secondary_skill_ids)
-        if len(set(required)) != len(required):
-            raise ValueError("Wymagane obszary nie mogą się powtarzać.")
-        if len(set(self.topics)) != len(self.topics):
-            raise ValueError("Zainteresowania nie mogą się powtarzać.")
+        _distinct_requirements((self.skill_id, *self.secondary_skill_ids), self.topics)
         return self
 
 
@@ -94,10 +99,55 @@ class CustomBoard(_Record):
         return self
 
 
-class CustomMatchRequest(_Record):
+class CustomTaskRequirements(_Record):
+    """Only inputs used by the matcher; free-form text is not part of this contract."""
+    id: TaskId
+    skill_id: SkillId
+    secondary_skill_ids: list[SkillId] = Field(max_length=2)
+    sector: Sector
+    minutes: int = Field(ge=1, le=480)
+    onsite: bool
+    topics: list[TopicId] = Field(max_length=len(TOPICS))
+    status: TaskStatus
+
+    @model_validator(mode="after")
+    def check_members(self):
+        _distinct_requirements((self.skill_id, *self.secondary_skill_ids), self.topics)
+        return self
+
+
+class CustomRequirementsBoard(_Record):
+    version: Literal["custom.requirements.v1"]
+    tasks: list[CustomTaskRequirements] = Field(max_length=MAX_CUSTOM_TASKS)
+
+    @model_validator(mode="after")
+    def check_ids(self):
+        if len({t.id for t in self.tasks}) != len(self.tasks):
+            raise ValueError("Zadania wymagają unikalnych identyfikatorów.")
+        return self
+
+
+def _match_contract(value):
+    # Pick exactly one bounded schema; never try every branch on a long list.
+    version = value.get("version") if isinstance(value, dict) else getattr(value, "version", None)
+    if type(version) is int and version == 1:
+        return "legacy"
+    if version == "custom.requirements.v1":
+        return "requirements"
+    return None
+
+
+MatchBoard = Annotated[
+    Annotated[CustomBoard, Tag("legacy")] | Annotated[CustomRequirementsBoard, Tag("requirements")],
+    Discriminator(_match_contract),
+]
+MatchTask = CustomTask | CustomTaskRequirements
+
+
+class CustomMatchRequest(PinnedAssessmentRequest):
     profile: Profile
     answers: AssessmentAnswers
-    board: CustomBoard
+    board: MatchBoard
 
 
 class CustomSkillEvidence(_Record):
@@ -126,7 +176,7 @@ class CustomMatchReport(_Record):
     note: str
 
 
-def _blockers(profile: Profile, task: CustomTask) -> list[str]:
+def _blockers(profile: Profile, task: MatchTask) -> list[str]:
     reasons = []
     if profile.sector != "all" and task.sector not in ("all", profile.sector):
         reasons.append(SECTOR_BLOCKER)
@@ -161,7 +211,7 @@ def _evidence_reason(category: Category, rows: list[CustomSkillEvidence]) -> str
     return f"{note} {details}."
 
 
-def _observations(task: CustomTask, evidence: dict[str, Evidence]) -> list[CustomSkillEvidence]:
+def _observations(task: MatchTask, evidence: dict[str, Evidence]) -> list[CustomSkillEvidence]:
     required = (task.skill_id, *task.secondary_skill_ids)
     return [CustomSkillEvidence(
         id=key, label=CAPABILITIES[key].label,
@@ -170,7 +220,7 @@ def _observations(task: CustomTask, evidence: dict[str, Evidence]) -> list[Custo
     ) for key in required]
 
 
-def _preferences(profile: Profile, task: CustomTask, evidence: dict[str, Evidence],
+def _preferences(profile: Profile, task: MatchTask, evidence: dict[str, Evidence],
                  category: Category) -> tuple[list[str], Fraction, Fraction]:
     # Only explicit shared topics. The custom task has no goal/style fields,
     # and its five domains are not the profile's six self-description fields;

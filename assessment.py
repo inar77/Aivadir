@@ -9,6 +9,7 @@ import assessment_catalog
 from assessment_catalog import BEHAVIOR_OPTIONS, CAPABILITIES, DUTIES, SAMPLES
 from catalog import EXERCISES, SECTORS, STYLE, TOPICS
 from engine import Profile
+from revision_pin import PinnedAssessmentRequest
 
 # Każdy zapis wyniku wskazuje faktycznie użyty zestaw i regułę, nie datę odczytu.
 BANK_VERSION = getattr(assessment_catalog, "BANK_VERSION", "work-samples.v1")
@@ -37,8 +38,7 @@ class AssessmentAnswers(BaseModel):
         return self
 
 
-class AssessmentRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+class AssessmentRequest(PinnedAssessmentRequest):
     profile: Profile
     answers: AssessmentAnswers
 

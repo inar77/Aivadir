@@ -1,14 +1,14 @@
 """Porządkowanie ćwiczeń dla osoby korzystającej z aplikacji."""
 from typing import Annotated
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
+from bounded_record import BoundedRecord
 from catalog import SKILLS, TOPICS, GOALS, SECTORS, STYLE, EXERCISES
 
 Level = Annotated[int, Field(ge=0, le=3)]
 Preference = Annotated[int, Field(ge=0, le=4)]
 
 
-class Profile(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+class Profile(BoundedRecord):
     skills: dict[str, Level | None]
     topics: list[str] = Field(max_length=len(TOPICS))
     goal: str
@@ -16,6 +16,15 @@ class Profile(BaseModel):
     style: list[Preference | None] = Field(min_length=3, max_length=3)
     minutes: int = Field(ge=1, le=480)
     onsite: bool
+
+    @model_validator(mode="before")
+    @classmethod
+    def bounded_skills(cls, value):
+        if isinstance(value, dict):
+            skills = value.get("skills")
+            if isinstance(skills, dict) and len(skills) > len(SKILLS):
+                raise ValueError("Niepoprawna liczba obszarów umiejętności.")
+        return value
 
     @model_validator(mode="after")
     def check_fields(self):

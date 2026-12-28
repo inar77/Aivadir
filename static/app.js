@@ -3,11 +3,21 @@ const $=s=>document.querySelector(s);
 const el=id=>document.getElementById(id);
 const labels=['Zaczynam','Z pomocą','Samodzielnie','Uczę innych'];
 const demo={skills:{analysis:2,tech:2,detail:1,planning:1,communication:1,writing:1},topics:['robots','data'],goal:'solve',sector:'all',minutes:45,onsite:true,style:[3,1,3]};
-let catalog,profile=structuredClone(demo),items=[],expanded=false,sequence=0,plan={},samples={},isDemo=true;
+// The example report may use demo, but personal forms and files never start from it.
+let catalog,profile=null,items=[],expanded=false,sequence=0,plan={},samples={},isDemo=true;
 const dialog=el('dialog');
-async function api(url,data){
- const response=await fetch('/api/'+url,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
- if(!response.ok)throw Error('Nie udało się pobrać danych. Spróbuj ponownie.');
+async function api(url,data,signal){
+ const response=await fetch('/api/'+url,data?{signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{signal});
+ if(!response.ok){
+  const error=new Error('Nie udało się pobrać danych. Spróbuj ponownie.');error.status=response.status;
+  if(response.status===409){
+   const reason=await response.json().catch(()=>({}));
+   if(reason?.code==='assessment_revision_mismatch'){
+    error.code=reason.code;error.message=window.AivadirDraftRevision.conflictMessage;
+   }
+  }
+  throw error;
+ }
  return response.json();
 }
 function select(key,values,current,label){
@@ -21,7 +31,7 @@ const planMapEscape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function showProfile(){
  const blank={...Object.fromEntries(labels.map((label,i)=>[i,label])),none:'Nie wiem'};
  const options={15:'15 minut',30:'30 minut',45:'45 minut',60:'1 godzina'};
- if(!Object.hasOwn(options,profile.minutes))options[profile.minutes]=profile.minutes+' minut';
+ if(!Object.hasOwn(options,profile.minutes))options[profile.minutes]=profile.minutes+' min';
  el('profile').innerHTML=`
  <div class="pm-filter-head"><h2>Ustawienia</h2><button class="link" id="edit" aria-expanded="${mapFilterOpen}" aria-controls="fields">${mapFilterOpen?'Zwiń':'Preferencje'}</button></div>
  <div class="pm-filter-main">
@@ -29,6 +39,7 @@ function showProfile(){
  <div>${select('minutes',options,profile.minutes,'Czas na zadanie')}</div>
  <label class="check"><input id="onsite" type="checkbox" ${profile.onsite?'checked':''}>Mogę ćwiczyć na miejscu</label>
  </div>
+ <section id="pm-map-availability" aria-label="Dostępność ćwiczeń" aria-live="polite"></section>
  <div id="fields" class="${mapFilterOpen?'':'compact'}">
  <div class="pm-filter-goal">${select('goal',catalog.goals,profile.goal,'Mój cel')}</div>
  <details><summary>Zainteresowania <small>${profile.topics.length||'opcjonalnie'}</small></summary>
@@ -72,42 +83,107 @@ function taskSketch(id){
  return `<figure class="pm-sketch"><svg role="img" aria-label="${caption}" viewBox="0 0 220 153" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#253e49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${shapes}</g></svg><figcaption>${caption}</figcaption></figure>`;
 }
 function mapItem(t){
- const chosen=mapSelected===t.id;
- return `<button class="pm-map-row ${chosen?'is-selected':''}" data-map-choice="${t.id}" aria-pressed="${chosen}"><span><b>${planMapEscape(t.title)}</b><small>${planMapEscape(t.area)} · ${t.minutes} min</small></span><i aria-hidden="true">${Object.hasOwn(plan,t.id)?'✓':'›'}</i></button>`;
+ const chosen=mapSelected===t.id,planned=Object.hasOwn(plan,t.id);
+ return `<button class="pm-map-row ${chosen?'is-selected':''}" data-map-choice="${t.id}" aria-pressed="${chosen}" aria-label="${planMapEscape(t.title)}, ${planMapEscape(t.area)}, ${t.minutes} min${planned?', w planie':''}"><span><b>${planMapEscape(t.title)}</b><small>${planMapEscape(t.area)} · ${t.minutes} min</small></span><i aria-hidden="true">${planned?'✓':'›'}</i></button>`;
+}
+/* A fresh availability report belongs to the exact submitted filter values.
+   The server owns filtering/order. Excluded counts are sequential within the
+   selected sector (time first, then site); they are not measures of ability. */
+let mapAvailability=null, mapPending=false;
+function validMapAvailability(result,source){
+ if(!result||!Array.isArray(result.items)||!result.excluded||!['time','site'].every(k=>Number.isSafeInteger(result.excluded[k])&&result.excluded[k]>=0))return false;
+ if(result.items.length+result.excluded.time+result.excluded.site>Object.keys(catalog.tasks).length)return false;
+ const seen=new Set();
+ return result.items.every(t=>{
+  const task=t&&catalog.tasks[t.id];
+  if(!task||!Object.hasOwn(catalog.tasks,t.id)||seen.has(t.id)||t.title!==task.title||t.minutes!==task.minutes||t.onsite!==task.onsite||!Number.isInteger(t.minutes)||t.minutes<1||t.minutes>source.minutes||(t.onsite&&!source.onsite)||(source.sector!=='all'&&t.area!==catalog.sectors[source.sector]))return false;
+  if(!['interests','style','contrast','unknown','strengths','practice'].every(k=>Array.isArray(t[k]))||typeof t.goal!=='boolean'||!t.needs||typeof t.brief!=='string')return false;
+  seen.add(t.id);return true;
+ });
+}
+function renderMapAvailability(){
+ const summary=el('pm-map-availability');if(!summary)return;
+ const key=JSON.stringify([mapPending,mapSuggestError,items.length,mapAvailability?.excluded]);
+ if(summary.dataset.reportKey===key)return;summary.dataset.reportKey=key;
+ if(mapPending||!mapAvailability){
+  summary.innerHTML='<span class="pm-fit-state">'+(mapPending?'Sprawdzam dostępność…':mapSuggestError?'Nie znam dostępności. Spróbuj ponownie.':'Wczytuję katalog…')+'</span>';
+  return;
+ }
+ const {time,site}=mapAvailability.excluded,visible=items.length,total=Object.keys(catalog.tasks).length,outside=total-visible-time-site;
+ const groups=[
+  {kind:'available',value:visible,label:'Dostępne'},
+  {kind:'time',value:time,label:'Za mało czasu'},
+  {kind:'site',value:site,label:'Tylko na miejscu'},
+  {kind:'sector',value:outside,label:'Inny obszar'}
+ ];
+ summary.innerHTML='<div class="pm-fit-count"><strong>'+visible+' <span>/ '+total+'</span></strong><span>ćwiczeń dostępnych</span></div>'+
+ '<div class="pm-fit-strip" aria-hidden="true">'+groups.filter(g=>g.value).map(g=>'<i data-fit="'+g.kind+'" style="flex-grow:'+g.value+'"></i>').join('')+'</div>'+
+ '<ul class="pm-fit-legend">'+groups.filter(g=>g.value||g.kind==='available').map(g=>'<li data-fit-kind="'+g.kind+'"><i data-fit="'+g.kind+'" aria-hidden="true"></i><span>'+g.label+'</span><b>'+g.value+'</b></li>').join('')+'</ul>'+
+ ((time&&site)?'<small>Czas sprawdzamy przed miejscem.</small>':'')+
+ '<small>Preferencje zmieniają kolejność, nie dostępność.</small>';
+}
+function mapTimeFit(t,source){
+ const rest=source.minutes-t.minutes;
+ // The two widths exactly partition the current available time window.
+ return '<div class="pm-time-fit" data-task-minutes="'+t.minutes+'" data-available-minutes="'+source.minutes+'"><div class="pm-time-head"><b>'+t.minutes+' min <span>czas z katalogu</span></b><span>Twój limit: '+source.minutes+' min</span></div>'+
+ '<div class="pm-time-scale" aria-hidden="true"><i style="flex-grow:'+t.minutes+'"></i><i style="flex-grow:'+rest+'"></i></div>'+
+ '<div class="pm-time-note"><span>'+(rest?'Zapas: '+rest+' min':'Wypełnia cały limit')+'</span><span class="pm-location">'+(t.onsite?'Na miejscu':'Także zdalnie')+'</span></div></div>';
+}
+function mapContext(t,source){
+ const goal=t.goal&&source.goal!=='explore'?catalog.goals[source.goal]:null;
+ const reasons=[...t.interests,...(goal?[goal]:[])];
+ return '<dl class="pm-info pm-map-fit-info"><div><dt>Wspólne zainteresowania / cel</dt><dd>'+(reasons.length?reasons.map(r=>'<span class="pm-topic">'+planMapEscape(r)+'</span>').join(''):'Brak wspólnych deklaracji')+'</dd></div>'+
+ '<div><dt>Obszary ćwiczenia</dt><dd>'+planMapEscape(join(Object.keys(t.needs))||'Samodzielnie sprawdź sposób pracy.')+'</dd></div></dl>'+
+ '<button class="text-btn" data-explain="'+t.id+'">Kolejność i samoopis <span aria-hidden="true">›</span></button>';
+}
+function mapEmpty(){
+ if(mapPending||!mapAvailability&&!mapSuggestError)return '<section class="pm-empty pm-map-wait" role="status"><h2>Sprawdzam dostępne ćwiczenia…</h2><p>Za chwilę pokażę wyniki dla nowych warunków.</p></section>';
+ if(mapSuggestError)return '<section class="pm-empty"><h2>Nie można teraz pobrać propozycji</h2><p>Twoje ustawienia są bez zmian.</p><button class="secondary" id="pm-retry-suggest">Spróbuj ponownie</button></section>';
+ const {time,site}=mapAvailability.excluded;
+ return '<section class="pm-empty pm-map-empty"><h2>Brak zadań w tym zakresie</h2><p>'+((time||site)?'W wybranym obszarze żadne ćwiczenie nie mieści się w tych warunkach.':'W wybranym obszarze nie ma ćwiczeń.')+'</p>'+
+ '<div class="pm-adjust">'+(time?'<button class="secondary" type="button" data-map-adjust="minutes">Zmień dostępny czas →</button>':'')+
+ (site?'<button class="secondary" type="button" data-map-adjust="onsite">Sprawdź możliwość pracy na miejscu →</button>':'')+
+ '<button class="text-btn" type="button" data-map-adjust="sector">Wybierz inny obszar ›</button></div></section>';
 }
 function render(){
- if(!items.length){el('results').innerHTML=`<section class="pm-empty"><h2>${mapSuggestError?'Nie można teraz pobrać propozycji':'Brak zadań w tym zakresie'}</h2><p>${mapSuggestError?'Twoje ustawienia są bez zmian.':'Wydłuż dostępny czas, wybierz inny obszar lub zmień warunki ćwiczeń.'}</p>${mapSuggestError?'<button class="secondary" id="pm-retry-suggest">Spróbuj ponownie</button>':''}</section>`;if(el('pm-retry-suggest'))el('pm-retry-suggest').onclick=refresh;return}
+ renderMapAvailability();
+ const results=el('results');results.setAttribute('aria-busy',String(mapPending));
+ if(mapPending||!items.length){
+  results.innerHTML=mapEmpty();
+  if(el('pm-retry-suggest'))el('pm-retry-suggest').onclick=refresh;
+  results.querySelectorAll('[data-map-adjust]').forEach(btn=>btn.onclick=()=>el(btn.dataset.mapAdjust)?.focus());
+  return;
+ }
  if(!items.some(x=>x.id===mapSelected))mapSelected=items[0].id;
- const t=items.find(x=>x.id===mapSelected),selectedIndex=items.indexOf(t)+1;
- const goal=t.goal?catalog.goals[profile.goal]:null;
- const basis=[...t.interests,...(goal?[goal]:[])];
- const practice=t.practice.map(n=>n.name);
- el('results').innerHTML=`<div class="pm-map-shell">
- <div class="pm-list-pane"><div class="pm-rail-heading"><h2>Zadania</h2><span>${items.length}</span></div>
- <label class="pm-mobile-select" for="map-choice">Wybierz ćwiczenie<select id="map-choice">${items.map(row=>`<option value="${row.id}" ${row.id===t.id?'selected':''}>${planMapEscape(row.title)}</option>`).join('')}</select></label>
+ const t=items.find(x=>x.id===mapSelected),selectedIndex=items.indexOf(t)+1,source=mapAvailability.source;
+ results.innerHTML=`<div class="pm-map-shell">
+ <div class="pm-list-pane"><div class="pm-rail-heading"><h2>Dostępne ćwiczenia</h2><span>${items.length}</span></div>
+ <label class="pm-mobile-select" for="map-choice">Wybierz ćwiczenie · ${items.length} dostępnych<select id="map-choice">${items.map(row=>`<option value="${row.id}" ${row.id===t.id?'selected':''}>${planMapEscape(row.title)} · ${row.minutes} min</option>`).join('')}</select></label>
  <div class="pm-map-list">${items.map(mapItem).join('')}</div></div>
  <article class="hero pm-inspector"><div class="pm-inspector-top"><div class="copy pm-copy"><span class="pm-eyebrow">${planMapEscape(t.area)} · ${selectedIndex} z ${items.length}</span>
- <h2 tabindex="-1">${planMapEscape(t.title)}</h2><p>${planMapEscape(t.brief)}</p>${meta(t)}</div>${taskSketch(t.id)}</div>
- <div class="pm-inspector-body"><div class="pm-actions">
+ <h2 tabindex="-1">${planMapEscape(t.title)}</h2><p>${planMapEscape(t.brief)}</p></div>${taskSketch(t.id)}</div>
+ <div class="pm-inspector-body">${mapTimeFit(t,source)}<div class="pm-actions">
  <button class="primary" data-test="${t.id}">${Object.hasOwn(samples,t.id)?'Powtórz próbę':'Spróbuj zadania'} →</button>
  <button class="secondary" data-add="${t.id}">${Object.hasOwn(plan,t.id)?'Zobacz w planie':'+ Dodaj do planu'}</button></div>
- <dl class="pm-info"><div><dt>Dlaczego warto spróbować?</dt><dd>${planMapEscape(join(basis)||'Poznaj nowy obszar.')}</dd></div>
- <div><dt>Co przećwiczyć?</dt><dd>${planMapEscape(join(practice.length?practice:t.unknown.length?t.unknown:t.strengths)||'Samodzielnie sprawdź sposób pracy.')}</dd></div></dl>
- <button class="text-btn" data-explain="${t.id}">Dlaczego? <span aria-hidden="true">›</span></button>
+ ${mapContext(t,source)}
  <details class="pm-criteria"><summary>Jak wypróbować zadanie?</summary><p>${planMapEscape(t.next_step)}</p><b>Kryterium wykonania</b><p>${planMapEscape(t.success)}</p></details>
  </div></article></div>`;
  el('map-choice').onchange=e=>{mapSelected=e.target.value;render();el('map-choice').focus()};
- el('results').querySelectorAll('[data-map-choice]').forEach(btn=>btn.onclick=()=>{
-  mapSelected=btn.dataset.mapChoice;render();el('results').querySelector('[data-map-choice="'+mapSelected+'"]').focus();
+ results.querySelectorAll('[data-map-choice]').forEach(btn=>btn.onclick=()=>{
+  mapSelected=btn.dataset.mapChoice;render();results.querySelector('[data-map-choice="'+mapSelected+'"]').focus();
  });
 }
 async function refresh(){
- const ticket=++sequence;
+ const ticket=++sequence,source=structuredClone(profile);
+ // Remove stale proposals (and their add/practice controls) before requesting
+ // new data. Reopen/render after a stale response cannot resurrect them.
+ mapPending=true;mapAvailability=null;mapSuggestError=null;items=[];render();
  try{
-  const result=await api('suggest',profile);
+  const result=await api('suggest',source);
   if(ticket!==sequence)return;
-  items=result.items;mapSuggestError=null;render();
- }catch(e){if(ticket===sequence){items=[];mapSuggestError=e.message;render()}}
+  if(!validMapAvailability(result,source))throw Error('Niepoprawna odpowiedź katalogu.');
+  items=result.items;mapAvailability={source,excluded:result.excluded};mapPending=false;render();
+ }catch(e){if(ticket===sequence){items=[];mapAvailability=null;mapPending=false;mapSuggestError=e.message;render()}}
 }
 function openModal(html, mode=''){
  dialog.dataset.pmModal=mode;el('body').innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
@@ -115,12 +191,13 @@ function openModal(html, mode=''){
 el('close').onclick=()=>dialog.close();
 const addButton=id=>`<button class="secondary" data-add="${id}">${Object.hasOwn(plan,id)?'Zobacz w planie':'+ Dodaj do planu'}</button>`;
 function explain(t){
+ const source=mapAvailability?.source;if(!source)return;
  openModal(`<div class="eyebrow">Skąd ta propozycja?</div><h2>${t.title}</h2>
- <p>${t.goal?'Ćwiczysz wybrany cel „'+catalog.goals[profile.goal]+'”. ':''}${t.interests.length?'Wspólne zainteresowania to '+join(t.interests)+'.':'Możesz poznać nowy obszar.'}</p>
- <table><tr><th>Umiejętność</th><th>Twój opis</th><th>Przyda się</th></tr>
- ${Object.entries(t.needs).map(([name,n])=>`<tr><td>${name}</td><td>${labels[profile.skills[Object.keys(catalog.skills).find(k=>catalog.skills[k]===name)]]||'Brak informacji'}</td><td>${labels[n]}</td></tr>`).join('')}</table>
+ <p>Mapa zadań korzysta z deklaracji, nie z wyników prób pracy.</p><p>${t.goal?'Ćwiczysz wybrany cel „'+catalog.goals[source.goal]+'”. ':''}${t.interests.length?'Wspólne zainteresowania to '+join(t.interests)+'.':'Brak zbieżnych zainteresowań.'}</p>
+ <table><tr><th>Umiejętność</th><th>Deklarowany poziom</th><th>Poziom w ćwiczeniu</th></tr>
+ ${Object.entries(t.needs).map(([name,n])=>`<tr><td>${name}</td><td>${labels[source.skills[Object.keys(catalog.skills).find(k=>catalog.skills[k]===name)]]||'Brak informacji'}</td><td>${labels[n]}</td></tr>`).join('')}</table>
  <h3>Warunki pracy</h3><p>${join(t.style)||'Brak wyraźnej zbieżności stylu.'}${t.contrast.length?' Zadanie może wymagać innego podejścia. '+join(t.contrast)+'.':''}</p>
- <p>${t.practice.length?'Warto poprosić o wsparcie w obszarze „'+t.practice[0].name+'”. ':''}To propozycja na podstawie Twoich deklaracji. Wypróbuj zadanie i porównaj je z własnymi odczuciami.</p>
+ <p>${t.practice.length?'Warto poprosić o wsparcie w obszarze „'+t.practice[0].name+'”. ':''}Wypróbuj zadanie i porównaj je z własnymi odczuciami. To nie ocena kompetencji.</p>
  <div class="actions"><button class="primary" data-test="${t.id}">Spróbuj zadania →</button>${addButton(t.id)}</div>`,'map-explain');
 }
 function exercise(t){
@@ -146,6 +223,35 @@ function exercise(t){
 /* Private assessment journal. Only an explicit button stores a fixed, minimal
  * snapshot in this tab. The saved numbers never enter recommendation scoring. */
 const HISTORY_LIMIT = 40;
+let historyImportTicket=0, planImportController=null;
+function lockHistoryImport(ticket=0){
+ historyImportTicket=ticket;const section=el('history-section');if(section){section.inert=Boolean(ticket);section.setAttribute('aria-busy',String(Boolean(ticket)));}
+ const print=el('print');if(print)print.disabled=Boolean(ticket);
+ window.AivadirProgress?.suspendForImport?.(Boolean(ticket));window.AivadirStudyWeek?.suspendForImport?.(Boolean(ticket));
+}
+// The tab pins the questionnaire at the first personal choice, not when exporting/scoring.
+ // A new attempt replaces the answers object: WeakMap prevents inheriting a previous pin.
+const draftRevisions=new WeakMap();
+function freezeDraftRevision(answers,source){
+ if(!answers||typeof answers!=='object')return null;
+ if(draftRevisions.has(answers))return draftRevisions.get(answers);
+ if(!source||!matches(source.bank_version,versionId)||!matches(source.method_version,versionId))return null;
+ const pair=Object.freeze({bank_version:source.bank_version,method_version:source.method_version});
+ draftRevisions.set(answers,pair);return pair;
+}
+const conflictMessage='Zestaw prób się zmienił. Pobierz plik w Moim planie, potem odśwież kartę i wczytaj kopię. Stare odpowiedzi nie dostaną nowej oceny.';
+window.AivadirDraftRevision=Object.freeze({
+ get(answers){return draftRevisions.get(answers)??null;},
+ pin:freezeDraftRevision,conflictMessage,
+ isConflict(e){return e?.status===409&&e?.code==='assessment_revision_mismatch';}
+});
+document.addEventListener('change',e=>{
+ if(e.target.matches?.('#assessment input[name="answer"]'))freezeDraftRevision(assessmentAnswers,questionBank);
+},true);
+document.addEventListener('click',e=>{
+ if(e.target.closest?.('#assessment button[data-assessment="skip"]'))freezeDraftRevision(assessmentAnswers,questionBank);
+},true);
+let detachedDrafts = []; // Unversioned/incompatible drafts stay in downloaded files and this tab only.
 let historyAttempts = [], activeAttemptId = null, historyGeneration = 0, importSequence = 0;
 const uuid4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const versionId = /^[a-zA-Z0-9._-]{1,40}$/;
@@ -258,16 +364,52 @@ function archiveSnapshot() {
   historyAttempts.some(entry => entry.attempt_id === activeAttemptId) ? activeAttemptId : null};
 }
 function snapshot() {
- return {version:2,profile,entries:plan,samples,assessment:assessmentAnswers,history:archiveSnapshot()};
+ return AivadirJournalV3.serialize({profile:isDemo?emptyProfile():profile,entries:plan,samples},
+  archiveSnapshot(),assessmentAnswers,draftRevisions.get(assessmentAnswers),detachedDrafts);
+}
+// The current copy and its last known recoverable snapshot live only in RAM.
+// Comparing the actual export document avoids false prompts for mere viewing,
+// opening an empty questionnaire, selecting tabs or checking a report.
+let lastPlanCopy=null,pendingPlanCopy=null;
+function rememberPlanCopy(record=snapshot()){
+ lastPlanCopy=JSON.stringify(record);pendingPlanCopy=null;
+}
+function planCopyDirty(){
+ if(!catalog||lastPlanCopy===null)return false;
+ try{return JSON.stringify(snapshot())!==lastPlanCopy;}
+ catch{return true;} // A malformed draft must not silently disappear.
+}
+function planCopyNote(){
+ if(pendingPlanCopy!==null){
+  try{if(JSON.stringify(snapshot())!==pendingPlanCopy)return 'Nowsze zmiany po pobraniu. Potwierdź wcześniejszy plik lub pobierz nową kopię.';}catch{}
+  return 'Sprawdź, czy ostatni plik został zapisany. Własne zadania: osobna kopia.';
+ }
+ return (planCopyDirty()?'Zmiany bez kopii. Pobierz plik przed zamknięciem karty.':'Plan i odpowiedzi pozostają w tej karcie. Zachowaj plik.')+' Własne zadania: osobna kopia.';
+}
+function updatePlanCopyNote(message=planCopyNote()){
+ if(el('plan-copy-message'))el('plan-copy-message').textContent=message;
+ if(el('plan-copy-confirm'))el('plan-copy-confirm').hidden=pendingPlanCopy===null;
+}
+function confirmPlanCopy(){
+ if(pendingPlanCopy===null)return;
+ // Confirm exactly the latest requested download, never a newer in-memory edit.
+ lastPlanCopy=pendingPlanCopy;pendingPlanCopy=null;
+ el('export-plan')?.focus({preventScroll:true});
+ updatePlanCopyNote(planCopyDirty()?'Potwierdzono wcześniejszy plik. Masz nowsze zmiany; pobierz nową kopię.':'Potwierdzono zapis pliku. Dane nadal są tylko w tej karcie.');
+}
+// Browser-native confirmation only. No localStorage, cookie, sync, network
+// call or attempt to detect a completed OS-level download from this event.
+window.addEventListener('beforeunload',event=>{
+ if(!planCopyDirty()&&!(typeof customCopyDirty==='function'&&customCopyDirty()))return;
+ event.preventDefault();event.returnValue=true;
+});
+
+function journalNode(tag,text,cls){
+ const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(cls)item.className=cls;return item;
 }
 function renderHistory(container) {
- const node = (tag, text, cls) => {
-  const item = document.createElement(tag);
-  if (text !== undefined) item.textContent = text;
-  if (cls) item.className = cls;
-  return item;
- };
- const section = node('section');section.id='history-section';section.setAttribute('aria-labelledby','history-title');
+ const node=journalNode;
+ const section = node('section');section.id='history-section';section.setAttribute('aria-labelledby','history-title');section.inert=Boolean(historyImportTicket);section.setAttribute('aria-busy',String(Boolean(historyImportTicket)));
  const top=node('div',undefined,'pm-history-head');
  const title=node('h2','Historia prób');title.id='history-title';title.tabIndex=-1;
  const count=node('span',historyAttempts.length+' / '+HISTORY_LIMIT+' wpisów');
@@ -296,9 +438,15 @@ function renderHistory(container) {
     const item=node('li'),label=node('span',row.label),value=node('span',row.attempted?
      'poprawne '+row.correct+' z '+row.attempted+' wykonanych (w zestawie: '+row.total+').' :
      'nie próbowano (w zestawie: '+row.total+').');
-    item.append(label,value);list.append(item);
+    const ribbon=node('span',undefined,'pm-archive-track');ribbon.setAttribute('aria-hidden','true');
+    // Count proportions within one archived snapshot, not an inferred trend
+    // across non-comparable banks. Never render a row for each archived trial.
+    for(const [kind,n] of [['hit',row.correct],['miss',row.attempted-row.correct],['unknown',row.total-row.attempted]]){
+     if(!n)continue;const part=node('i',undefined,'pm-archive-'+kind);part.style.flexGrow=String(n);ribbon.append(part);
+    }
+    item.className='pm-archive-skill';item.append(label,ribbon,value);list.append(item);
    }
-   expanded.append(list,node('p','Zestaw: '+entry.bank_version+' · Metoda: '+entry.method_version));
+   expanded.append(node('p','Pełny odcinek: trafne · kreskowanie: do powtórki · obrys: bez odpowiedzi.','pm-archive-key'),list,node('p','Zestaw: '+entry.bank_version+' · Metoda: '+entry.method_version));
    const remove=node('button','Usuń ten wpis','link');remove.type='button';
    remove.onclick=()=>{
     if(!confirm('Usunąć ten wpis z historii w tej karcie?'))return;
@@ -318,6 +466,7 @@ function renderHistory(container) {
   };
   end.append(clear);section.append(end);
  }
+ if (window.AivadirProgress) window.AivadirProgress.mount(section, {entries: historyAttempts});
  container.append(section);
 }
 function currentDay(){
@@ -325,24 +474,46 @@ function currentDay(){
  const local=new Date(now.getTime()-now.getTimezoneOffset()*60000);
  return local.toISOString().slice(0,10);
 }
-let summaryRequest=0;
+let summaryRequest=0,summaryController=null;
 async function updatePlanSummary(){
  const id=++summaryRequest;
+ summaryController?.abort();
+ const controller=new AbortController();summaryController=controller;
+ const summary=el('plan-summary'),retry=el('plan-retry-summary'),bar=el('pm-done-progress'),next=el('next-task');
+ const entries=structuredClone(plan),today=currentDay(),total=Object.keys(entries).length;
+ const completed=Object.values(entries).filter(v=>v.done).length;
+ const localText=`Ukończono ${completed} z ${total}`;
+ const current=()=>id===summaryRequest&&summary===el('plan-summary')&&!el('myplan').hidden;
+ if(!current())return;
+ // Counts come from the local plan, not an old or fabricated server reply.
+ summary.textContent=localText+' · Sprawdzam pozostały czas…';
+ if(bar){bar.firstElementChild.style.width=(100*completed/Math.max(total,1))+'%';bar.hidden=!total;}
+ if(next){next.hidden=true;next.replaceChildren();}
+ if(retry){
+  if(document.activeElement===retry){summary.tabIndex=-1;summary.focus({preventScroll:true});}
+  retry.hidden=true;
+ }
+ const timer=setTimeout(()=>controller.abort(),10000);
  try{
-  const result=await api('plan/summary?today='+currentDay(),{version:1,profile,entries:plan,samples:{}});
-  const summary=el('plan-summary');
-  if(id!==summaryRequest||!summary||el('myplan').hidden)return;
-  const text=`Ukończono ${result.completed} z ${result.total} · Pozostało ${result.remaining_minutes} min`;
-  summary.textContent=text+(result.overdue?` · Po terminie: ${result.overdue}`:'');
-  const bar=el('pm-done-progress');if(bar){bar.firstElementChild.style.width=(100*result.completed/Math.max(result.total,1))+'%';bar.hidden=result.total===0;}
-  const next=el('next-task');if(next)next.hidden=true;
-  if(result.next_id){
+  const result=await api('plan/summary?today='+today,{entries},controller.signal);
+  if(!current())return;
+  if(!workspacePlanValid(result,entries,today))throw Error('Nieprawidłowe podsumowanie');
+  summary.textContent=localText+` · Pozostało ${result.remaining_minutes} min`+(result.overdue?` · Po terminie: ${result.overdue}`:'');
+  if(next&&result.next_id){
    const link=document.createElement('button');link.type='button';link.className='text-btn';
-   link.textContent='Następne zadanie · '+planName(result.next_id)+' →';link.onclick=()=>{viewPlan(true,result.next_id);el('myplan').querySelector('.plan-card h3')?.focus()};
+   link.textContent='Następne zadanie · '+planName(result.next_id)+' →';link.onclick=()=>openPlanDetail(result.next_id);
    next.replaceChildren(link);next.hidden=false;
   }
- }catch(e){if(id===summaryRequest&&el('plan-summary'))el('plan-summary').textContent=e.message}
+ }catch{
+  if(!current())return;
+  summary.textContent=localText+' (w tej karcie) · Podsumowanie chwilowo niedostępne. Plan jest bez zmian.';
+  if(retry){retry.hidden=false;retry.onclick=updatePlanSummary;}
+ }finally{
+  clearTimeout(timer);
+  if(summaryController===controller)summaryController=null;
+ }
 }
+
 function displayDue(due){
  if(!due)return 'Bez terminu';
  const parsed=new Date(due+'T12:00:00Z');
@@ -352,6 +523,47 @@ function displayDue(due){
 function planName(id){
  return plan[id].duty?catalog.tasks[id].duty:catalog.tasks[id].title;
 }
+// Local agenda: dates are user-entered ISO days, never generated deadlines.
+const planPeriods={all:'Wszystkie',overdue:'Po terminie',today:'Dzisiaj',upcoming:'Później',unscheduled:'Bez terminu',done:'Ukończone'};
+let planPeriod='all';
+function planBucket(entry,today=currentDay()){
+ return entry.done?'done':!entry.due?'unscheduled':entry.due<today?'overdue':entry.due===today?'today':'upcoming';
+}
+function planAgenda(ids){
+ const today=currentDay(),byPeriod=Object.fromEntries(Object.keys(planPeriods).map(k=>[k,0]));
+ for(const id of ids)byPeriod[planBucket(plan[id],today)]++;
+ byPeriod.all=ids.length;
+ return {byPeriod,ordered:ids.slice().sort((a,b)=>Number(plan[a].done)-Number(plan[b].done)||(plan[a].due||'9999-12-31').localeCompare(plan[b].due||'9999-12-31'))};
+}
+function agendaControls(byPeriod){
+ // Only offer groups that actually contain a task.
+ return '<div class="pm-agenda-tabs" role="group" aria-label="Pokaż zadania według terminu">'+Object.keys(planPeriods).filter(k=>byPeriod[k]).map(k=>
+  `<button type="button" class="pm-agenda-tab" aria-pressed="${k===planPeriod}" data-plan-period="${k}"><b>${planPeriods[k]}</b><span>${byPeriod[k]}</span></button>`).join('')+'</div>';
+}
+function planPracticeAction(id){
+ // Do not open a cached suggestion from a previous profile: load fresh
+ // suggestions for the current settings only after an explicit request.
+ return `<button type="button" class="primary pm-open-practice" data-plan-practice="${id}">${Object.hasOwn(samples,id)?'Powtórz krótką próbę':'Otwórz krótką próbę'} ${jumpArrow}</button><span class="pm-practice-note" role="status" id="pm-practice-note"></span>`;
+}
+async function practiceFromPlan(button,id){
+ if(!Object.hasOwn(plan,id))return;
+ const view=button.closest('.plan-card'),note=view.querySelector('#pm-practice-note');
+ const current=()=>view.isConnected&&!el('myplan').hidden&&Object.hasOwn(plan,id)&&view.dataset.planTask===id;
+ button.disabled=true;note.textContent='Wczytuję próbę…';
+ try{
+  const fresh=await api('suggest',structuredClone(profile));
+  if(!current())return;
+  const task=fresh.items.find(t=>t.id===id);
+  if(!task){note.textContent='Ta próba nie mieści się w obecnych ustawieniach mapy. Twoje zadanie i jego termin pozostają w planie.';return;}
+  note.textContent='';exercise(task);
+  dialog.addEventListener('close',()=>{
+   // Completing a short exercise does not check off the whole task.
+   if(!current())return;
+   openPlanDetail(id,{weekDate:view.dataset.weekDate||null,focusTarget:'[data-plan-practice]'});
+  },{once:true});
+ }catch{if(current())note.textContent='Nie udało się otworzyć próby. Plan się nie zmienił. Spróbuj ponownie.';}
+ finally{if(current())button.disabled=false;}
+}
 function planTaskList(ids){
  return ids.map(id=>{
   const task=catalog.tasks[id],entry=plan[id],chosen=id===planSelected,
@@ -359,23 +571,95 @@ function planTaskList(ids){
   return `<button class="pm-task-row ${chosen?'is-selected':''}" data-plan-choice="${id}" aria-pressed="${chosen}"><span class="pm-task-state ${entry.done?'is-done':''}" aria-label="${entry.done?'Ukończono':'Otwarte'}">${entry.done?'✓':'○'}</span><span><b>${planMapEscape(planName(id))}</b><small class="${overdue?'pm-overdue':''}">${task.minutes} min · ${planMapEscape(displayDue(entry.due))}${overdue?' · Po terminie':''}</small></span><i aria-hidden="true">›</i></button>`;
  }).join('');
 }
-function taskCard(id){
+function taskCard(id,weekDate=null){
  const task=catalog.tasks[id],entry=plan[id];
  const outcome=Object.hasOwn(samples,id)?(samples[id]?'Poprawna odpowiedź':'Do powtórzenia'):'Jeszcze nie wykonano';
- return `<article class="card plan-card pm-plan-detail" data-plan-task="${id}"><div class="pm-plan-detail-top">
+ const art=typeof advancedMapArt==='function'?advancedMapArt(id):'';
+ return `<article class="card plan-card pm-plan-detail" data-plan-task="${id}"${weekDate?` data-week-date="${planMapEscape(weekDate)}"`:''}>${weekDate?`<div class="pm-week-origin"><span>Otwarto z rozkładu na <b>${planMapEscape(displayDue(weekDate))}</b></span><button type="button" class="text-btn" data-plan-week-return>Wróć do tygodnia ↓</button><small>Termin i status bez zmian.</small></div>`:''}<div class="pm-plan-detail-top${art?' pm-has-task-figure':''}"><div class="pm-plan-heading-copy">
  <span class="pm-eyebrow">${entry.done?'Ukończone':'Do wykonania'} · ${entry.duty?'Obowiązek do wypróbowania':'Ćwiczenie'}</span>
  <h3 tabindex="-1">${planMapEscape(planName(id))}</h3>${meta(task)}
- ${entry.duty?`<p>${planMapEscape(task.action)}</p>`:''}</div>
+ ${entry.duty?`<p>${planMapEscape(task.action)}</p>`:''}</div>${art?`<figure class="pm-plan-object-figure" aria-hidden="true">${art}</figure>`:''}</div>
  <div class="pm-plan-detail-body"><div class="pm-plan-checkpoint"><b>Co wykonasz</b><p>${planMapEscape(task.next_step)}</p></div>
  <div class="pm-plan-checkpoint"><b>Jak sprawdzisz wynik?</b><p>${planMapEscape(task.success)}</p></div>
  <div class="pm-plan-status"><small>Ostatnia próba · ${outcome}</small><label class="date">Termin ćwiczenia<input type="date" data-due="${id}" value="${planMapEscape(entry.due||'')}"></label></div>
- <div class="pm-actions"><button class="primary" data-toggle="${id}" aria-pressed="${entry.done}">${entry.done?'✓ Ukończono · cofnij':'Oznacz jako ukończone'}</button>
- <button class="text-btn" data-remove="${id}">Usuń z planu</button></div></div></article>`;
+ <div class="pm-action-row"><div class="pm-plan-practice">${planPracticeAction(id)}</div>
+ <div class="pm-actions"><button class="secondary" data-toggle="${id}" aria-pressed="${entry.done}">${entry.done?'✓ Ukończono · cofnij':'Oznacz jako ukończone'}</button>
+ <button class="text-btn" data-remove="${id}">Usuń z planu</button></div></div></div></article>`;
+}
+// Reading another task or its short exercise is not a change to the week's
+// inputs. Repaint only the task panel so the active report and pair stay alive.
+function bindPlanDetail(panel){
+ const more=panel.querySelector('#back');if(more)more.onclick=()=>viewPlan(false);
+ panel.querySelectorAll('[data-plan-period]').forEach(btn=>btn.onclick=()=>{
+  planPeriod=btn.dataset.planPeriod;
+  openPlanDetail(planSelected,{focusTarget:'[data-plan-period="'+planPeriod+'"]',keepFilter:true});
+ });
+ const practice=panel.querySelector('[data-plan-practice]');
+ if(practice)practice.onclick=()=>practiceFromPlan(practice,practice.dataset.planPractice);
+ panel.querySelectorAll('[data-plan-choice]').forEach(btn=>btn.onclick=()=>{
+  openPlanDetail(btn.dataset.planChoice,{focusTarget:'[data-plan-choice="'+btn.dataset.planChoice+'"]'});
+ });
+ const back=panel.querySelector('[data-plan-week-return]');
+ if(back)back.onclick=()=>{
+  const card=back.closest('[data-plan-task]'),root=el('myplan');
+  const target=[...root.querySelectorAll('[data-week-open-task]')].find(x=>x.dataset.weekOpenTask===card.dataset.planTask&&x.dataset.weekDate===card.dataset.weekDate);
+  const fallback=root.querySelector('[data-week-jump="week"]'),dest=target||fallback;
+  if(dest){dest.focus({preventScroll:true});dest.scrollIntoView({block:'center',behavior:'instant'});}
+ };
+}
+function openPlanDetail(id,{weekDate=null,focusTarget='.plan-card h3',keepFilter=false}={}){
+ const panel=el('myplan').querySelector('.pm-plan-main');
+ if(!panel||el('myplan').hidden||historyImportTicket||!Object.hasOwn(plan,id))return false;
+ const ids=Object.keys(plan),{byPeriod,ordered}=planAgenda(ids);
+ if(!byPeriod[planPeriod]||(!keepFilter&&planPeriod!=='all'&&planBucket(plan[id])!==planPeriod))planPeriod='all';
+ const shown=ordered.filter(x=>planPeriod==='all'||planBucket(plan[x])===planPeriod);
+ planSelected=shown.includes(id)?id:shown[0];
+ if(!planSelected)return false;
+ panel.innerHTML=`${planTaskRail(ids,byPeriod,shown)}${taskCard(planSelected,weekDate)}`;
+ bindPlanDetail(panel);
+ const target=panel.querySelector(focusTarget)||panel.querySelector('.plan-card h3');
+ if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'});}
+ return true;
+}
+function planTaskRail(ids,byPeriod,shown){
+ return `<div class="pm-plan-list"><div class="pm-rail-heading"><h2>Moje ćwiczenia</h2><span>${ids.length}</span></div>
+ ${ids.length>1?agendaControls(byPeriod):''}<div id="pm-plan-task-list">${planTaskList(shown)}</div><button class="text-btn pm-add-more" id="back">+ Znajdź następne zadanie</button></div>`;
 }
 function planPrintList(ids){
- return `<div class="pm-print-list"><h2>Wszystkie zadania</h2>${ids.map(id=>{const task=catalog.tasks[id],entry=plan[id];return `<article><h3>${planMapEscape(planName(id))}</h3><p>${entry.done?'Ukończono':'Do wykonania'} · ${task.minutes} min · ${planMapEscape(displayDue(entry.due))}</p>${entry.duty?`<p>${planMapEscape(task.action)}</p>`:''}<p>${planMapEscape(task.next_step)}</p><p><b>Kryterium:</b> ${planMapEscape(task.success)}</p></article>`}).join('')}</div>`;
+ // A separate printable document. No journal, report, profile, sample history
+ // or custom-board records are read here. Task titles and criteria are public catalog data.
+ const esc=planMapEscape,today=currentDay();
+ const n=ids.length,open=ids.filter(id=>!plan[id].done),done=n-open.length;
+ const minutes=open.reduce((sum,id)=>sum+catalog.tasks[id].minutes,0);
+ const tasks=ids.map((id,index)=>{
+  const task=catalog.tasks[id],entry=plan[id],overdue=!entry.done&&entry.due&&entry.due<today;
+  const state=entry.done?'Ukończono':overdue?'Do wykonania · po terminie':'Do wykonania';
+  return `<li class="pm-print-task"><div class="pm-print-number">${String(index+1).padStart(2,'0')}</div>
+    <div><p class="pm-print-state"><b>${state}</b><span>${entry.duty?'Obowiązek do wypróbowania':'Ćwiczenie'}</span></p>
+    <h2>${esc(planName(id))}</h2><p class="pm-print-meta"><span>Termin: <b>${esc(displayDue(entry.due))}</b></span><span>${task.minutes} min · ${task.onsite?'Wymaga stanowiska':'Możliwe zdalnie'}</span></p>
+    ${entry.duty?`<p><b>Cel:</b> ${esc(task.action)}</p>`:''}
+    <p><b>Zadanie:</b> ${esc(task.next_step)}</p><p><b>Kryterium wykonania:</b> ${esc(task.success)}</p></div></li>`;
+ }).join('');
+ return `<section class="pm-print-list" aria-label="Dokument do wydruku"><div class="pm-print-mast"><b>AIVADIR / MÓJ PLAN</b><span>Stan na ${esc(displayDue(today))}</span></div>
+ <h1>Osobisty plan rozwoju</h1>
+ ${n?`<div class="pm-print-summary"><p><b>${n}</b><span>Wszystkie zadania</span></p><p><b>${done}</b><span>Ukończone</span></p><p><b>${minutes} min</b><span>Pozostały czas</span></p></div>
+ <p class="pm-print-explain">Status oznacza własne oznaczenie wykonania, nie ocenę kwalifikacji. Termin to data podana przez Ciebie; brak terminu oznacza, że nie został ustalony.</p>
+ <ol class="pm-print-items">${tasks}</ol>`:
+ '<p class="pm-print-empty"><b>Plan jest pusty.</b> Dodaj ćwiczenie w Aivadir, aby móc wydrukować jego termin, zadanie i kryterium wykonania.</p>'}
+ <p class="pm-print-foot">Dokument zawiera tylko zadania wpisane do osobistego planu. Nie jest kopią do importu ani potwierdzeniem uprawnień.</p></section>`;
 }
+
+// A tab can be left open overnight or while a confirmed archive restore is
+// awaiting a reply. Refresh only paper content at print time, never API data.
+window.addEventListener('beforeprint',()=>{
+ const panel=el('myplan'),paper=panel?.querySelector('.pm-print-list');
+ if(!paper||panel.hidden||!catalog)return;
+ paper.outerHTML=historyImportTicket
+  ?'<section class="pm-print-list" aria-label="Wydruk planu"><div class="pm-print-mast"><b>AIVADIR / MÓJ PLAN</b></div><h1>Trwa wczytywanie planu.</h1><p>Poczekaj na zakończenie wczytywania, a następnie użyj przycisku Drukuj plan / PDF.</p></section>'
+  :planPrintList(planAgenda(Object.keys(plan)).ordered);
+});
 function selectView(view){
+ if(view!=='plan'&&!el('myplan').hidden){summaryRequest++;summaryController?.abort();summaryController=null;}
  const labWorkspace=el('lab-workspace');
  if(view!=='practice'&&!labWorkspace.hidden&&typeof practiceViewLeft==='function')practiceViewLeft();
  const developmentWorkspace=el('development-workspace');
@@ -398,6 +682,7 @@ function selectView(view){
  developmentWorkspace.hidden=view!=='development';
  customWorkspace.hidden=view!=='custom';
  careerWorkspace.hidden=view!=='career';
+ window.AivadirSectionHistory.track(view);
 }
 function viewPlan(on, focusTask=null){
  selectView(on?'plan':'map');
@@ -405,52 +690,68 @@ function viewPlan(on, focusTask=null){
  el('count').textContent=Object.keys(plan).length;
  if(!on){render();return;}
  const ids=Object.keys(plan), added=ids.filter(id=>!knownPlanIds.has(id));
+ const {byPeriod,ordered}=planAgenda(ids);
+ if(!byPeriod[planPeriod]||focusTask&&plan[focusTask]&&planPeriod!=='all'&&planBucket(plan[focusTask])!==planPeriod)planPeriod='all';
+ const shown=ordered.filter(id=>planPeriod==='all'||planBucket(plan[id])===planPeriod);
  if(ids.includes(focusTask))planSelected=focusTask;
  else if(added.length)planSelected=added[added.length-1];
  else if(!ids.includes(planSelected)){
   const priority=ids.filter(id=>!plan[id].done).sort((a,b)=>(plan[a].due||'9999-12-31').localeCompare(plan[b].due||'9999-12-31'));
   planSelected=priority[0]||ids[0]||null;
  }
+ if(!shown.includes(planSelected))planSelected=shown[0]||null;
  knownPlanIds=new Set(ids);
  el('myplan').innerHTML=`<div class="pm-plan-top"><div class="pm-plan-stats">
- <span id="plan-summary" role="status" aria-live="polite">Obliczam podsumowanie…</span><span id="pm-done-progress" aria-hidden="true" hidden><i></i></span></div>
+ <span id="plan-summary" role="status" aria-live="polite">Obliczam podsumowanie…</span><span id="pm-done-progress" aria-hidden="true" hidden><i></i></span><button type="button" class="text-btn" id="plan-retry-summary" aria-label="Spróbuj ponownie obliczyć podsumowanie planu" hidden>Spróbuj ponownie</button></div>
  <div class="pm-file-tools"><button class="secondary" id="import-plan">Wczytaj plik</button>
  <button class="secondary" id="export-plan">Pobierz plik</button>
- ${ids.length?'<button class="secondary" id="print">Drukuj / PDF</button>':''}<button class="text-btn" data-open-custom>Własne zadania ›</button></div></div>
- <p class="custom-plan-note">Własne zadania: osobna tablica i osobny plik kopii.</p>
+ ${ids.length?'<button class="secondary" id="print" title="Tylko zadania planu — bez historii prób i danych profilu">Drukuj plan / PDF</button>':''}<button class="text-btn" data-open-custom>Własne zadania ›</button></div></div>
+ <p id="plan-copy-note" class="custom-plan-note"><span id="plan-copy-message" aria-live="polite">${planCopyNote()}</span> <button type="button" id="plan-copy-confirm" class="text-btn" ${pendingPlanCopy===null?'hidden':''}>Potwierdź zapis ostatniej kopii</button></p>
  <p id="next-task" hidden></p>
- ${ids.length?`<div class="pm-plan-main"><div class="pm-plan-list"><div class="pm-rail-heading"><h2>Moje ćwiczenia</h2><span>${ids.length}</span></div>
- <div id="pm-plan-task-list">${planTaskList(ids)}</div><button class="text-btn pm-add-more" id="back">+ Znajdź następne zadanie</button></div>
- ${taskCard(planSelected)}</div>${planPrintList(ids)}`:
- '<div class="pm-empty pm-plan-empty"><div><h2>Zacznij od jednego zadania</h2><p>Wybierz ćwiczenie z mapy albo zapisz propozycję z Pracowni. Tutaj ustalisz termin i sprawdzisz postęp.</p></div><button class="primary" id="back">Zobacz zadania →</button></div>'}`;
+ ${ids.length?`<div class="pm-plan-main">${planTaskRail(ids,byPeriod,shown)}
+ ${taskCard(planSelected)}</div>`:
+ '<div class="pm-empty pm-plan-empty"><div><h2>Zacznij od jednego zadania</h2><p>Wybierz ćwiczenie z mapy albo zapisz propozycję z Pracowni. Tutaj ustalisz termin i sprawdzisz postęp.</p></div><button class="primary" id="back">Zobacz zadania →</button></div>'}${planPrintList(ordered)}`;
+ if(window.AivadirStudyWeek)window.AivadirStudyWeek.mount(el('myplan'), {entries:plan,tasks:catalog.tasks,nameFor:planName,today:currentDay(),openTask:(id,date)=>openPlanDetail(id,{weekDate:date})});
+ renderDetachedDrafts(el('myplan'));
  renderHistory(el('myplan'));
  el('import-plan').onclick=()=>el('import-file').click();
- el('export-plan').onclick=exportPlan;
- if(el('print'))el('print').onclick=()=>window.print();
+ el('export-plan').onclick=exportPlan;el('plan-copy-confirm').onclick=confirmPlanCopy;
+ if(el('print')){el('print').disabled=Boolean(historyImportTicket);el('print').onclick=()=>{if(!historyImportTicket)window.print();};}
  if(el('back'))el('back').onclick=()=>viewPlan(false);
- el('myplan').querySelectorAll('[data-plan-choice]').forEach(btn=>btn.onclick=()=>{viewPlan(true,btn.dataset.planChoice);el('myplan').querySelector('[data-plan-choice="'+btn.dataset.planChoice+'"]').focus()});
+ const panel=el('myplan').querySelector('.pm-plan-main');if(panel)bindPlanDetail(panel);
  updatePlanSummary();
 }
 el('myplan').addEventListener('change',e=>{
  const id=e.target.dataset.due;
  if(!id||!Object.hasOwn(plan,id))return;
  plan[id].due=e.target.value||null;
- // Keep focus on the active date field while reflecting the deadline in the list and print.
- const list=el('pm-plan-task-list');
- const old=list?.querySelector('[data-plan-choice="'+id+'"]');
- if(old){
-  const replacement=document.createElement('template');replacement.innerHTML=planTaskList([id]);const btn=replacement.content.firstElementChild;
-  btn.onclick=()=>{viewPlan(true,id);el('myplan').querySelector('[data-plan-choice="'+id+'"]').focus()};old.replaceWith(btn);
- }
- const print=el('myplan').querySelector('.pm-print-list');if(print)print.outerHTML=planPrintList(Object.keys(plan));
- updatePlanSummary();
+ // The edited task may move between date groups. Keep it visible and keep
+ // focus on its date field; a deadline change never completes an exercise.
+ if(planPeriod!=='all')planPeriod=planBucket(plan[id]);
+ viewPlan(true,id);el('myplan').querySelector('[data-due]')?.focus({preventScroll:true});
+
 });
+function renderDetachedDrafts(container){
+ const node=journalNode;
+ if(!detachedDrafts.length)return; // No extra panel or text on the ordinary plan.
+ const details=node('details',undefined,'custom-plan-note');
+ details.append(node('summary','Niewznowione szkice ('+detachedDrafts.length+')'));
+ details.append(node('p','Te odpowiedzi zostają tylko w tej karcie i kopii pliku. Nie wpływają na wynik ani propozycje.'));
+ const remove=node('button','Usuń niewznowione szkice','link');remove.type='button';
+ remove.onclick=()=>{
+  if(!confirm('Usunąć niewznowione szkice z tej karty? Plan, historia i pobrane pliki zostaną bez zmian.'))return;
+  detachedDrafts=[];viewPlan(true);el('export-plan').focus();notify('Usunięto niewznowione szkice z tej karty.');
+ };
+ details.append(remove);container.querySelector('.custom-plan-note').after(details);
+}
 function exportPlan(){
- const file=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'});
+ const record=snapshot();
+ const file=new Blob([JSON.stringify(record,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(file);
  const link=document.createElement('a');
  link.href=url;link.download='kierunek-plan.json';
  link.click();
+ pendingPlanCopy=JSON.stringify(record);updatePlanCopyNote('Rozpoczęto pobieranie. Sprawdź ostatni plik, zanim potwierdzisz zapis.');
  setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 function notify(text){
@@ -459,7 +760,7 @@ function notify(text){
  notice.textContent=text;
 }
 function hasPersonalState(){
- return !isDemo || historyAttempts.length > 0 || Object.keys(plan).length > 0 ||
+ return !isDemo || detachedDrafts.length > 0 || historyAttempts.length > 0 || Object.keys(plan).length > 0 ||
   Object.keys(samples).length > 0 || Object.keys(assessmentAnswers.behavior).length > 0 ||
   Object.keys(assessmentAnswers.samples).length > 0;
 }
@@ -467,28 +768,43 @@ el('import-file').onchange=async e=>{
  const file=e.target.files[0];
  e.target.value='';
  if(!file)return;
- const ticket = ++importSequence;
+ const ticket = ++importSequence;let applied=false,timer,controller;
+ planImportController?.abort();planImportController=null;lockHistoryImport();
  if(file.size>512*1024){notify('Plik jest za duży. Wybierz plik planu do 512 KiB.');return}
  try{
-  const raw=JSON.parse(await file.text());
+  const raw=AivadirJournalV3.parseFileText(await file.text());
   if(ticket!==importSequence)return;
   if(raw&&Object.hasOwn(raw,'tasks')){notify('To plik własnych zadań. Wczytaj go w osobnej tablicy „Własne zadania”.');return;}
   if(hasPersonalState()&&!confirm('Zastąpić bieżący profil, plan i historię danymi z pliku? Własne zadania pozostaną bez zmian.'))return;
-  let archive={version:1,attempts:[],active_attempt_id:null};
-  // History is untrusted local data. Validate locally; never send it to the API.
-  if(raw?.version===2){archive=readArchive(raw.history);}
-  else checkHistory(raw?.version===1 && !Object.hasOwn(raw,'history'));
-  const core={...raw}; delete core.history; core.version=1;
+  // Check again after awaiting: never replace work edited after confirmation, or apply an older import.
+  const before=JSON.stringify(snapshot());
+  controller=new AbortController();planImportController=controller;lockHistoryImport(ticket);
+  notify('Wczytuję plik. Tydzień nauki i porównanie prób są wstrzymane.');
+  timer=setTimeout(()=>controller.abort(),15000);
+  // Only an explicitly versioned active draft needs the current public questionnaire.
+  const bank=raw?.version===3&&raw.assessment_draft!=null?await api('assessment',null,controller.signal):null;
   if(ticket!==importSequence)return;
-  const restored=await api('plan/restore',core);
+  const parsed=AivadirJournalV3.upgrade(raw,catalog,bank,readArchive);
+  if(before!==JSON.stringify(snapshot())){notify('Dane w karcie zmieniły się podczas wczytywania. Wybierz plik ponownie.');return;}
+  const reply=await api('plan/restore-v3',AivadirJournalV3.project(parsed.file),controller.signal);
   if(ticket!==importSequence)return;
-  profile=restored.profile;plan=restored.entries;samples=restored.samples;knownPlanIds=new Set();planSelected=null;
-  assessmentAnswers=restored.assessment||{behavior:{},samples:{}};currentStep=-1;reportSequence++;
-  newAttempt();historyAttempts=archive.attempts;activeAttemptId=archive.active_attempt_id;
+  if(before!==JSON.stringify(snapshot())){notify('Dane w karcie zmieniły się podczas wczytywania. Wybierz plik ponownie.');return;}
+  const {file:restored,status,reset:unlinked}=AivadirJournalV3.accept(parsed,reply);
+  applied=true;profile=restored.profile;plan=restored.entries;samples=restored.samples;knownPlanIds=new Set();planSelected=null;
+  if(bank)questionBank=bank;
+  assessmentAnswers=restored.assessment_draft?.answers??AivadirJournalV3.blankAnswers();
+  if(restored.assessment_draft)freezeDraftRevision(assessmentAnswers,restored.assessment_draft);
+  currentStep=-1;routeSkill=null;assessmentReturnTask=null;reportSequence++;planPeriod='all';
+  newAttempt();historyAttempts=restored.history.attempts;activeAttemptId=restored.history.active_attempt_id;detachedDrafts=restored.detached_drafts;
   el('assessment').replaceChildren();el('body').replaceChildren();
-  showProfile();edit();viewPlan(true);
-  notify('Wczytano profil, plan i historię prób.');
- }catch{if(ticket===importSequence)notify('Nie udało się wczytać pliku. Bieżące dane są bez zmian.')}
+  showProfile();edit();rememberPlanCopy();viewPlan(true);
+  if(['legacy_unversioned','version_mismatch','question_mismatch'].includes(status)){
+   const why=status==='legacy_unversioned'?'nie znamy wersji dawnych pytań':status==='version_mismatch'?'wersja pytań lub oceny jest inna':'zestaw pytań się nie zgadza';
+   notify('Wczytano plan i historię. Nie wznowiono próby: '+why+'. Stare odpowiedzi zachowasz w kopii pliku.');
+  }else if(unlinked)notify('Wczytano plan i historię. Dawny zapis nie jest przypisany do aktualnej próby.');
+  else notify('Wczytano profil, plan i historię prób.');
+ }catch(error){if(ticket===importSequence)notify(applied?'Dane zostały wczytane. Otwórz ponownie Mój plan, aby odświeżyć widok.':error.message==='DUPLICATE_JOURNAL_KEY'?'Plik zawiera powtórzone pole. Nie wczytano go; Twoje dane są bez zmian.':error.message==='DRAFT_ARCHIVE_FULL'?'Plik ma już cztery niewznowione szkice. Zachowaj oryginał. Danych w karcie nie zmieniono.':error.name==='AbortError'?'Serwer nie odpowiedział na czas. Dane w karcie są bez zmian. Spróbuj ponownie.':'Nie udało się wczytać pliku. Bieżące dane są bez zmian.')}
+ finally{clearTimeout(timer);if(planImportController===controller)planImportController=null;if(historyImportTicket===ticket)lockHistoryImport();}
 };
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;
@@ -506,7 +822,7 @@ el('help').onclick=()=>openModal(`<div class="eyebrow">Metoda</div><h2>Jak powst
 <p>Przy remisie najpierw pojawia się krótsze ćwiczenie. Możesz wybrać dowolną propozycję. Próbki pracy dają informację zwrotną, a ich wyniki nie zmieniają profilu.</p>
 <h3>Granice zastosowania</h3>
 <p>To samoocena rozwojowa. Nie jest testem psychologicznym ani podstawą rekrutacji, służbowego przydziału czy dopuszczenia do pracy. Zadania z logistyki i wsparcia można wykorzystać w szkoleniach cywilnych i instytucjonalnych.</p>
-<p>Serwer oblicza wyniki bez zapisywania profilu. Tylko na Twoje żądanie historia trafia do pamięci tej karty. Plik JSON zawiera profil, plan, bieżące odpowiedzi i zapisane podsumowania. Przechowuj go u siebie. Przy wczytywaniu aplikacja sprawdza profil i plan z odpowiedziami przez API, a archiwalne podsumowania wyłącznie w przeglądarce.</p>`);
+<p>Serwer oblicza wyniki bez zapisywania profilu. Tylko na Twoje żądanie historia trafia do pamięci tej karty. Plik JSON zawiera profil, plan, bieżące odpowiedzi i zapisane podsumowania. Przechowuj go u siebie. Przy wczytywaniu serwer sprawdza profil i plan. Tylko odpowiedzi zgodne z aktualnym zestawem mogą być wznowione. Niezgodne szkice i archiwalne podsumowania nie są przesyłane podczas importu.${window.AivadirProgress?' Osobne porównanie wymaga potwierdzenia: wysyła tylko liczniki i wersje dwóch wybranych zapisów, bez dat ani identyfikatorów.':''}</p>`);
 el('map').onclick=()=>viewPlan(false);
 el('plan').onclick=()=>viewPlan(true);
 function emptyProfile(){
@@ -518,19 +834,51 @@ function reset(){
  if(typeof clearDevelopment==='function')clearDevelopment();
  if(typeof clearCustom==='function')clearCustom();
  if(typeof clearCareer==='function')clearCareer();
- importSequence++;reportSequence++;historyAttempts=[];newAttempt();
+ importSequence++;planImportController?.abort();planImportController=null;lockHistoryImport();reportSequence++;historyAttempts=[];detachedDrafts=[];newAttempt();
  el('assessment').replaceChildren();el('myplan').replaceChildren();el('body').replaceChildren();
  profile=emptyProfile();
- plan={};samples={};knownPlanIds=new Set();planSelected=null;mapSelected=null;mapFilterOpen=false;assessmentAnswers={behavior:{},samples:{}};currentStep=-1;expanded=false;el('notice').hidden=true;showProfile();viewPlan(false);edit();
+ plan={};samples={};knownPlanIds=new Set();planSelected=null;planPeriod='all';mapSelected=null;mapFilterOpen=false;assessmentAnswers={behavior:{},samples:{}};currentStep=-1;expanded=false;el('notice').hidden=true;rememberPlanCopy();showProfile();viewPlan(false);edit();
  mapFilterOpen=false;
 }
-document.addEventListener('DOMContentLoaded',()=>{
- api('catalog').then(data=>{
-  catalog=data;
-  showProfile();
-  el('clear').onclick=reset;
-  el('reset').onclick=reset;
-  refresh();
-  showAssessment();
- }).catch(e=>{el('results').textContent=e.message;el('assessment').textContent=e.message});
-});
+// A failed bootstrap must never expose partly initialised controls. The retry
+// repeats only this read and does not reload the tab or clear an existing draft.
+// Browser traversal is possible even behind a modal or while a confirmed
+// file import runs. Protect unsubmitted fields and explicitly cancel imports
+// only after the user chooses to leave; ordinary tab actions stay unchanged.
+function beforeSectionHistoryLeave(){
+ const importing=Boolean(historyImportTicket), opened=dialog.open||el('custom-dialog').open;
+ if(importing||opened){
+  const warning=importing?'Przerwać wczytywanie pliku i przejść do innej zakładki? Dotychczasowe dane pozostaną.'
+   :'Masz otwarte okno. Przejść do innej zakładki? Niezapisane zmiany w oknie zostaną porzucone.';
+  if(!confirm(warning))return false;
+ }
+ if(importing){
+  importSequence++;planImportController?.abort();planImportController=null;lockHistoryImport();
+  notify('Przerwano wczytywanie. Dotychczasowe dane są bez zmian.');
+ }
+ if(dialog.open)dialog.close();
+ // customViewLeft() closes its editor through the existing navigation path.
+ return true;
+}
+let catalogLoading=false;
+async function loadWorkspaceCatalog(){
+ if(catalogLoading||catalog)return;
+ catalogLoading=true;
+ const nav=document.querySelector('header nav');
+ nav.inert=true;el('clear').disabled=true;
+ const start=el('assessment');start.innerHTML='<p role="status">Wczytuję pracownię…</p>';
+ try{
+  const data=await api('catalog');
+  if(!data?.skills||!data?.tasks||!data?.style||!data?.topics)throw Error('Nie można wczytać katalogu.');
+  catalog=data;profile=emptyProfile();rememberPlanCopy();
+  el('status').textContent='Bez własnych ustawień';showProfile();
+  el('clear').onclick=reset;el('reset').onclick=reset;
+  nav.inert=false;el('clear').disabled=false;
+  refresh();window.AivadirSectionHistory.start(beforeSectionHistoryLeave);
+ }catch{
+  catalog=null;
+  start.innerHTML='<div class="workspace-start-error" role="status"><p>Nie można wczytać zestawu zadań.</p><button class="secondary" type="button" id="retry-catalog">Spróbuj ponownie</button></div>';
+  el('retry-catalog').onclick=loadWorkspaceCatalog;
+ }finally{catalogLoading=false;}
+}
+document.addEventListener('DOMContentLoaded',loadWorkspaceCatalog);

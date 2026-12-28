@@ -7,11 +7,12 @@ from datetime import datetime
 import unicodedata
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
+from bounded_record import BoundedRecord
 
 
-class _Record(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+class _Record(BoundedRecord):
+    pass
 
 
 # Keep this small export contract in sync with readArchive() in static/app.js.

@@ -24,30 +24,119 @@ function studioMarks(row){
  }).join('');
 }
 function studioLegend(){
- return '<span class="studio-legend-item"><i class="right" aria-hidden="true">✓</i> Trafna</span><span class="studio-legend-item"><i class="review" aria-hidden="true">×</i> Do powtórki</span><span class="studio-legend-item"><i class="waiting" aria-hidden="true"></i> Brak próby</span><span id="studio-ungraded-legend" class="studio-legend-item"><i class="answered" aria-hidden="true">•</i> Nieprzeliczona</span>';
+ return '<span class="studio-legend-item"><i class="right" aria-hidden="true">✓</i> Trafna</span><span class="studio-legend-item"><i class="review" aria-hidden="true">×</i> Do powtórki</span><span class="studio-legend-item"><i class="waiting" aria-hidden="true"></i> Bez odpowiedzi</span><span id="studio-ungraded-legend" class="studio-legend-item"><i class="answered" aria-hidden="true">•</i> Nieprzeliczona</span>';
 }
 function studioMap(rows,active){
  const total=rows.reduce((n,r)=>n+r.total,0),attempted=rows.reduce((n,r)=>n+r.attempted,0);
  return `<section class="studio-map-pane" aria-labelledby="atlas-title">
-  <div class="studio-map-header"><h2 id="atlas-title" tabindex="-1" data-focus>Wybierz umiejętność do sprawdzenia</h2><span class="studio-count" aria-label="${attempted} z ${total} wykonanych prób"><b>${attempted}</b><small>/${total}</small> <span>wykonano</span></span></div>
+  <div class="studio-map-header"><h2 id="atlas-title" tabindex="-1" data-focus>Wybierz umiejętność do sprawdzenia</h2><span class="studio-count" role="img" aria-label="${attempted} z ${total} wykonanych prób"><b>${attempted}</b><small>/${total}</small> <span>wykonano</span></span></div>
   <div class="studio-map" id="studio-map">
    ${rows.map((row,i)=>`<div class="studio-node" data-studio-node="${esc(row.id)}">
      <button class="studio-node-select" data-studio-skill="${esc(row.id)}" data-answered="${row.attempted}" data-total="${row.total}" aria-pressed="false" aria-controls="studio-detail">
       <span class="b-area-art" aria-hidden="true">${editorialTint(capabilityArt(row.id))}</span><span class="studio-node-label"><b>${esc(row.label)}</b></span>
       <span class="studio-node-count"><span class="studio-marks">${studioMarks(row)}</span><small>${row.attempted}/${row.total} wykonano</small></span>
      </button>
-     <button class="atlas-row studio-open-practice" data-track="${esc(row.id)}" data-answered="${row.attempted}" data-total="${row.total}" title="Otwórz próbę: ${esc(row.label)}" aria-label="Otwórz próbę: ${esc(row.label)}">${jumpArrow}</button>
+     <button class="atlas-row studio-open-practice" data-track="${esc(row.id)}" data-answered="${row.attempted}" data-total="${row.total}" title="Otwórz próbę: ${esc(row.label)}" aria-label="Otwórz próbę: ${esc(row.label)}">${jumpArrow}<span class="studio-track-text" aria-hidden="true">Próba</span></button>
     </div>`).join('')}
   </div>
   <div class="studio-map-footer"><div class="studio-legend" aria-label="Legenda znaczników">${studioLegend()}</div><span id="studio-evidence-status" role="status">Przeliczam wyniki…</span></div>
-  <div id="studio-evidence" class="studio-evidence" aria-live="polite"><p>Wybierz obszar.</p></div>
-  ${active?`<button class="workspace-link studio-quick" data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru">Szybka próba: kontrola wymiaru ${jumpArrow}</button>`:`<button class="workspace-link studio-quick" data-assessment="begin">Pełna ścieżka prób ${jumpArrow}</button>`}
+  <div id="studio-evidence" class="studio-evidence"><p>Wybierz obszar.</p></div>
+  ${active&&Object.hasOwn(questionBank.samples,'limits')?`<button class="workspace-link studio-quick" data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru">Szybka próba: kontrola wymiaru ${jumpArrow}</button>`:`<button class="workspace-link studio-quick" data-assessment="begin">Pełna ścieżka prób ${jumpArrow}</button>`}
  </section>`;
 }
 function studioInspector(){
  return `<section id="studio-detail" class="studio-inspector" aria-labelledby="studio-detail-title">
-  <div id="workspace-recommendation" class="workspace-live studio-recommendation" aria-live="polite"><h2 id="studio-detail-title">Zadanie</h2><p class="workspace-wait" role="status">Sprawdzam dostępne kierunki…</p></div>
+  <p id="studio-result-status" class="sr-only" role="status"></p><div id="workspace-recommendation" class="workspace-live studio-recommendation"><h2 id="studio-detail-title" tabindex="-1">Zadanie</h2><p class="workspace-wait" role="status">Sprawdzam dostępne kierunki…</p></div>
  </section>`;
+}
+
+// Local field-note illustration of the first real measurement exercise. No
+// invented score, tolerance markings, diagram reading or completed task.
+function fieldMeasureArt(){
+ return `<svg viewBox="0 0 270 152" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M37 118c22 8 69 11 101 7m-99-4c28 7 62 8 92 5m45-4c18 4 43 4 58 1" stroke="#afa38e" stroke-width="1" opacity=".52"/>
+ <g transform="rotate(-10 129 75)" stroke="#403e36" stroke-width="1.8">
+ <path d="m33 50 176-1 11 5v10l-151 1-3 40-11 13-7-1 1-56-16-2z" fill="#d0d6cb"/>
+ <path d="m37 51 171-1 11 4-163 1z" fill="#fbf8e9"/><path d="M49 61l7 3v49m11-49 133-2" stroke="#767f74"/>
+ <path d="m47 47 2-23 6 22 5 5m88-3-3-19-6 18-3 3" fill="#d0d6cb"/>
+ <path d="m120 49 34-.5 8 6-1 16-8 1-1 36-8 9-7 .5-2-45-14 1z" fill="#bbc6b8"/>
+ <path d="M124 52h26v12h-26z" fill="#f3eedc"/><path d="m128 59 17-.5m-2 14 2 38m7-41-16 1" stroke="#778075"/>
+ <path d="M73 54v4m5-4v3m5-3v3m5-3v5m5-5v3m5-3v3m5-3v5m5-5v3m5-3v3m54-4v4m6-4v3m6-3v5m6-5v3m6-3v3m6-3v5"/>
+ <path d="m71 108 57-.7m-51-3-6 4 6 3m46-8 5 4-5 3" stroke="#a74932" stroke-width="1.5"/>
+ </g>
+ <g stroke="#48483d" stroke-width="1.6" transform="rotate(8 198 100)">
+ <path d="M171 91c0-16 50-16 50 0v19c0 16-50 17-50 0z" fill="#adb9a7"/>
+ <ellipse cx="196" cy="91" rx="25" ry="11" fill="#e0e5d6"/><ellipse cx="196" cy="91" rx="13" ry="5.6" fill="#797f71"/>
+ <path d="M183 91q13-8 26-1" stroke="#666e62"/><path d="M175 98v11m4-8v13m5-12v13m5-11v13m5-12v13m5-12v12m5-13v12m5-13v11m4-13v11" stroke="#63705f" stroke-width=".8"/>
+ </g>
+ <path d="m214 79 15-12h13m-32 48 13 13h15" stroke="#a87854" stroke-width="1" stroke-dasharray="2 3"/>
+ </g></svg>`;
+}
+function fieldReadout(sample){
+ const rows=sample?.rows;
+ // Take the sample values from the same public payload as the real exercise.
+ // This is a preview, not a purported learner result or an answer key.
+ if(!Array.isArray(rows)||rows.length!==3||!rows.every(r=>Array.isArray(r)&&r.length===2))return '';
+ return '<div class="field-readout"><table><caption>Pomiary w tej próbie</caption><tbody>'+rows.map(([part,reading])=>
+  `<tr><th scope="row"><span class="sr-only">Część </span>${esc(part)}</th><td>${esc(reading)}</td></tr>`).join('')+'</tbody></table></div>';
+}
+const fieldReportMark='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.8h8.2l3 3v11.6h-11.2zM12.5 3v3h3M7 12.6v1.7m2.8-4.1v4.1m2.8-6.1v6.1"/></svg>';
+const fieldBranchMark='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15h3c1.7 0 3-1.3 3-3V8.6c0-2 1.7-3.6 3.8-3.6H16M10 10h5m-2.2-7.5 2.7 2.4-2.7 2.5"/><circle cx="3" cy="15" r="1.2"/></svg>';
+function studioDraftProgress(){
+ const entries=Object.keys(questionBank.samples).map(id=>assessmentAnswers.samples[id]);
+ const answered=entries.filter(Number.isInteger).length,skipped=entries.filter(v=>v===null).length;
+ return {total:entries.length,answered,skipped,open:entries.length-answered-skipped};
+}
+// These grouped marks reveal only what the learner answered or left blank,
+// never the correctness of their answer. The scored area map remains separate.
+function studioDraftReadout(){
+ const {total,answered,skipped,open}=studioDraftProgress();
+ if(!total)return '';
+ const groups=[['answer',answered,''],['skipped',skipped,'·'],['open',open,'']];
+ return `<div class="field-draft" data-answered="${answered}" data-skipped="${skipped}" data-open="${open}"><div class="field-draft-tally"><strong>${answered}<small>/${total}</small></strong><span>odpowiedzi w próbach</span></div><div class="field-draft-ribbon" aria-hidden="true">${total<=40?groups.flatMap(([kind,n,mark])=>Array.from({length:n},()=>`<i class="${kind}">${mark}</i>`)).join(''):groups.filter(([,n])=>n).map(([kind,n])=>`<i class="${kind}" style="flex-grow:${n}"></i>`).join('')}</div><div class="field-draft-key"><span><i class="skipped"></i>${skipped} pominięto</span><span><i class="open"></i>${open} przed Tobą</span></div></div>`;
+}
+function studioAnnounceResult(text){const node=el('studio-result-status');if(node&&node.textContent!==text)node.textContent=text;}
+function studioDraftNext(){
+ const cap=Object.keys(questionBank.capabilities).find(id=>!Object.hasOwn(assessmentAnswers.behavior,id));
+ if(cap)return 'Następny krok: '+questionBank.capabilities[cap].label+'.';
+ const item=Object.keys(questionBank.samples).find(id=>!Object.hasOwn(assessmentAnswers.samples,id));
+ if(item)return 'Następna próba: '+sampleName(item,questionBank.samples[item])+'.';
+ return 'Wszystkie kroki zostały już odwiedzone.';
+}
+function studioSkillLabel(id){
+ const samples=skillSamples(id);
+ const visited=Number(Object.hasOwn(assessmentAnswers.behavior,id))+samples.filter(([sid])=>Object.hasOwn(assessmentAnswers.samples,sid)).length;
+ const count=samples.length+1;
+ return visited===0?'Rozpocznij próbę':visited<count?'Kontynuuj próby':'Przejrzyj próby';
+}
+function studioLead(kind,taskId='',title='',subtitle=''){
+ const values={
+  first:['Pierwsza próba','Sprawdź wymiar części',questionBank.samples.limits?.prompt||'Porównaj trzy pomiary z tolerancją i wskaż część do kontroli.','Rozwiąż próbę','data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru"'],
+  active:['Twoje próby','Wróć do rozpoczętych prób',studioDraftNext(),'Kontynuuj próby','data-assessment="begin"'],
+  report:['Twoje próby','Zobacz, co pokazały próby','Porównaj swoje odpowiedzi z kryteriami i wybierz następne ćwiczenie.','Otwórz podsumowanie','data-assessment="report"'],
+  plan:['Twój wybór w planie',title,subtitle,'Otwórz zadanie',`data-field-plan="${esc(taskId)}"`],
+  finished:['Twój plan','Wszystkie zadania ukończone','Pierwsza próba pomoże Ci wybrać kolejne zadanie.','Rozwiąż próbę','data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru"'],
+  pending:['Twój plan','Wróć do zaplanowanej pracy','Zobacz zadania i ich terminy w swoim planie.','Otwórz mój plan','data-field-plan=""'],
+  own:['Twoja tablica',title,subtitle,'Otwórz własne zadanie',`data-field-custom="${esc(taskId)}"`]
+ };
+ const [tag,heading,note,cta,attr]=values[kind];
+ const isDraft=kind==='active'||kind==='report';
+ // SVG is decoration: the adjacent HTML names the actual task and action.
+ const art=['first','finished'].includes(kind)?fieldMeasureArt():kind==='plan'&&typeof advancedMapArt==='function'?advancedMapArt(taskId):editorialTint(capabilityArt(kind==='active'||kind==='report'?'diagnosis':'planning'));
+ const readout=['first','finished'].includes(kind)?fieldReadout(questionBank.samples.limits):isDraft?studioDraftReadout():'';
+ const firstValid=!['first','finished'].includes(kind)||Object.hasOwn(questionBank.samples,'limits');
+ return `<div class="field-lead-copy"><span class="field-kicker">${esc(tag)}</span><h2>${esc(firstValid?heading:'Sprawdź swoje umiejętności')}</h2><p>${esc(firstValid?note:'Otwórz dostępny zestaw krótkich prób.')}</p><button class="primary" type="button" ${firstValid?attr:'data-assessment="begin"'}>${esc(firstValid?cta:'Rozpocznij próby')} <span aria-hidden="true">→</span></button></div><div class="field-object">${isDraft?'':`<div class="field-lead-art" aria-hidden="true">${art||fieldMeasureArt()}</div>`}${readout}</div>`;
+}
+function initialLead(entries,own,active){
+ if(entries.some(([,v])=>!v.done))return studioLead('pending');
+ const chosen=own.find(t=>t.status==='planned');
+ if(chosen)return studioLead('own',chosen.id,chosen.title,`${chosen.minutes} min · Zadanie wybrane na Twojej tablicy.`);
+ if(!active)return entries.length?studioLead('finished'):studioLead('first');
+ // Check the whole bank, not a transient single-skill route. A skipped
+ // question has a stored null; a question not yet visited has no key.
+ const answered=Object.keys(questionBank.capabilities).every(id=>Object.hasOwn(assessmentAnswers.behavior,id))&&
+  Object.keys(questionBank.samples).every(id=>Object.hasOwn(assessmentAnswers.samples,id));
+ return studioLead(answered?'report':'active');
 }
 
 function workspaceMarkup(){
@@ -62,24 +151,12 @@ function workspaceMarkup(){
  const active=Object.keys(assessmentAnswers.behavior).length||Object.keys(assessmentAnswers.samples).length;
  const rows=studioSkillRows();
  return `<section class="studio taskfocus" id="workspace-dashboard" aria-labelledby="heading">
-  <section class="clarity-flow ${active?'clarity-active':''}" aria-label="Jak zacząć">
-   <p class="clarity-intro">Aivadir proponuje zadania i kierunki rozwoju na podstawie Twoich odpowiedzi w krótkich ćwiczeniach.</p>
-   <div class="clarity-steps">
-    <article class="clarity-step">
-     <div class="clarity-art" aria-hidden="true">${editorialTint(capabilityArt('precision'))}</div>
-     <div><h2><span>1.</span> Sprawdź się</h2><p>Próby z pięciu obszarów umiejętności.</p>
-      ${active?`<button class="primary" data-assessment="begin">Kontynuuj próby <span aria-hidden="true">→</span></button>`:`<button class="primary" data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru">Spróbuj pierwszego zadania <span aria-hidden="true">→</span></button>`}</div>
-    </article>
-    <article class="clarity-step">
-     <div class="clarity-art clarity-result-art" aria-hidden="true"><svg viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22 13h68v59H22z" fill="#faf6ee" stroke="#64736c" stroke-width="1.7"/><path d="M29 22h52M29 59h52M38 31h9v20h-9zM54 39h9v12h-9zM70 27h9v24h-9z" stroke="#586b70" fill="#d5e0dc" stroke-width="1.5"/><path d="m87 49 9 9 15-21" stroke="#a14d37" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 76h72" stroke="#a99c87" stroke-dasharray="3 4"/></svg></div>
-     <div><h2><span>2.</span> Poznaj swój wynik</h2><p>Co wychodzi dobrze, a co wymaga ćwiczeń.</p>
-      <button class="secondary" data-assessment="${active?'report':'example'}">${active?'Mój wynik':'Przykładowy wynik'}</button></div>
-    </article>
-    <article class="clarity-step">
-     <div class="clarity-art" aria-hidden="true">${editorialTint(capabilityArt('planning'))}</div>
-     <div><h2><span>3.</span> Wybierz następne zadanie</h2><p>Dobierz ćwiczenie i dodaj je do planu.</p>
-      <button class="secondary" data-open-development>Kierunki rozwoju <span aria-hidden="true">→</span></button></div>
-    </article>
+  <section class="field-cover" aria-label="Twój następny krok">
+   <div id="field-next" class="field-lead">${initialLead(entries,own,active)}</div>
+   <div class="field-rail"><p class="field-kicker">Od próby do zadania</p>
+    <button class="field-index" data-assessment="${active?'report':'example'}"><span class="field-index-mark" aria-hidden="true">${fieldReportMark}</span><span>${active?'Mój wynik':'Przykładowy wynik'}</span>${jumpArrow}</button>
+    <button class="field-index" data-open-development><span class="field-index-mark field-branch" aria-hidden="true">${fieldBranchMark}</span><span>Kierunki rozwoju</span>${jumpArrow}</button>
+    <details class="field-how"><summary>Jak działa pracownia?</summary><p>Aivadir proponuje ćwiczenia i kierunki rozwoju na podstawie Twoich odpowiedzi. Samodzielnie wybierasz, co trafi do planu.</p></details>
    </div>
   </section>
   <div class="studio-toolbar clarity-toolbar"><div><strong>Twoja pracownia</strong></div><div class="studio-tools"><button data-open-lab>Ćwiczenia w laboratorium ${jumpArrow}</button></div></div>
@@ -98,7 +175,7 @@ function workspaceMarkup(){
    </section>
    <section id="workspace-history" class="studio-register-cell studio-register-history" data-count="${historyAttempts.length}" ${latest?`data-saved-at="${esc(latest.saved_at)}" data-attempted="${attempted}" data-correct="${correct}" data-total="${total}"`:''}>
     <div class="studio-register-head"><h3>Ostatni zapis prób</h3></div>
-    ${latest?`<p class="studio-history-result"><strong>${correct}/${attempted}</strong> trafnych</p><p>${attempted}/${total} wykonano · <time datetime="${esc(latest.saved_at)}">${esc(workspaceDate(latest.saved_at))}</time></p>`:'<p>Brak zapisanej próby.</p>'}
+    ${latest?`<p class="studio-history-result"><strong>${attempted?correct+'/'+attempted:'Brak odpowiedzi'}</strong> ${attempted?'trafnych':''}</p><p>${attempted}/${total} wykonano · <time datetime="${esc(latest.saved_at)}">${esc(workspaceDate(latest.saved_at))}</time></p>`:'<p>Brak zapisanej próby.</p>'}
     <button class="workspace-link" data-workspace-history>Otwórz historię ${jumpArrow}</button>
    </section>
    </aside></div>
@@ -161,7 +238,7 @@ function studioUpdateMap(){
   label.textContent=graded&&row.attempted?`${row.correct}/${row.attempted} trafne · ${row.attempted}/${row.total}`:`${row.attempted}/${row.total} wykonano`;
  }
  const status=el('studio-evidence-status');
- if(status)status.innerHTML=graded?'Wyniki przeliczone z odpowiedzi.':workspaceState.evidenceError?'Trafność chwilowo niedostępna. <button id="studio-retry-evidence" class="workspace-link">Ponów</button>':'Przeliczam wyniki…';
+ if(status)status.innerHTML=graded?(studioSkillRows().some(r=>r.attempted)?'Wyniki przeliczone z odpowiedzi.':'Nie ma jeszcze odpowiedzi do przeliczenia.'):workspaceState.evidenceError?'Trafność chwilowo niedostępna. <button id="studio-retry-evidence" class="workspace-link">Ponów</button>':'Przeliczam wyniki…';
  const ungraded=el('studio-ungraded-legend');
  if(ungraded)ungraded.hidden=graded;
 }
@@ -173,7 +250,8 @@ async function workspaceEvidence(){
  const sentProfile=studioProfile(),answers=studioAnswers();
  workspaceState.evidenceRows=null;workspaceState.evidenceError=false;studioUpdateMap();studioRenderSelection();
  try{
-  const response=await fetch('/api/assessment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:sentProfile,answers}),signal:controller.signal});
+  const response=await fetch('/api/assessment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(await AivadirRevisionClient.payload({profile:sentProfile,answers},{signal:controller.signal})),signal:controller.signal});
+  await AivadirRevisionClient.check(response);
   if(!response.ok)throw Error('Brak wyniku');
   const data=await response.json();
   if(!isCurrent())return;
@@ -181,6 +259,7 @@ async function workspaceEvidence(){
   workspaceState.evidenceRows=data.skills;studioUpdateMap();studioRenderSelection();
  }catch(error){
   if(!isCurrent())return;
+  if(AivadirRevisionClient.isConflict(error))AivadirRevisionClient.showConflict();
   workspaceState.evidenceError=true;studioUpdateMap();studioRenderSelection();
  }
 }
@@ -221,7 +300,7 @@ function studioSwitchStage(number,focusTab=false){
 }
 function studioGuidedMarkup(current){
  return `<div class="studio-path-head"><h3 id="studio-path-title">Plan pracy</h3></div>
- <ol class="studio-path-steps studio-stage-rail" role="tablist" aria-label="Kroki zadania">${current.path.map(step=>`<li class="studio-path-step" role="presentation" data-number="${step.number}" data-task-id="${esc(step.task_id)}"><button id="studio-stage-${step.number}" class="studio-stage-tab" type="button" role="tab" data-studio-stage="${step.number}" aria-selected="false" aria-controls="studio-stage-panel" tabindex="-1"><span class="studio-stage-art">${editorialStageArt(workspaceState.selected,step.number)}</span><span class="studio-stage-label"><span class="studio-stage-index">${step.number}</span><b>${esc(step.title)}</b></span></button></li>`).join('')}</ol>
+ <ol class="studio-path-steps studio-stage-rail" role="tablist" aria-label="Kroki zadania">${current.path.map(step=>`<li class="studio-path-step" role="presentation" data-number="${step.number}" data-task-id="${esc(step.task_id)}"><button id="studio-stage-${step.number}" class="studio-stage-tab" type="button" role="tab" data-studio-stage="${step.number}" aria-selected="false" aria-controls="studio-stage-panel" tabindex="-1"><span class="studio-stage-art">${editorialStageArt(workspaceState.selected,step.number,step.task_id)}</span><span class="studio-stage-label"><span class="studio-stage-index">${step.number}</span><b>${esc(step.title)}</b></span></button></li>`).join('')}</ol>
  <section id="studio-stage-panel" class="studio-stage-panel" role="tabpanel" tabindex="0"></section>
  <div class="studio-stage-nav"><button id="studio-stage-prev" class="secondary" type="button" data-studio-stage-nav="prev"><span aria-hidden="true">←</span> Wstecz</button><span id="studio-stage-position" role="status"></span><button id="studio-stage-next" class="secondary" type="button" data-studio-stage-nav="next">Dalej <span aria-hidden="true">→</span></button></div>
  <details id="studio-all-stages" class="studio-all-stages" ${workspaceState.allStagesOpen?'open':''}><summary>Cała instrukcja</summary><ol>${current.path.map(step=>`<li class="studio-full-step" data-number="${step.number}" data-task-id="${esc(step.task_id)}"><h4>${step.number}. ${esc(step.title)}</h4><p class="studio-full-action">${esc(step.action)}</p><div class="studio-full-criterion"><b>Kryterium:</b> <p class="studio-full-success">${esc(step.success)}</p></div></li>`).join('')}</ol></details>
@@ -248,7 +327,8 @@ function studioRenderPath(suggestion){
  studioStagePanel(current);
  const entry=plan[suggestion.id];
  const actions=el('studio-actions');
- actions.innerHTML=`<button class="primary" ${entry?`data-studio-plan="${esc(suggestion.id)}"`:`data-studio-add="${esc(suggestion.id)}"`}>${entry?'Otwórz zadanie w planie':'Dodaj zadanie do planu'} <span aria-hidden="true">→</span></button>`;
+ const emphasis=entry||workspaceState.report?.attempted>0?'primary':'secondary';
+ actions.innerHTML=`<button class="${emphasis}" ${entry?`data-studio-plan="${esc(suggestion.id)}"`:`data-studio-add="${esc(suggestion.id)}"`}>${entry?'Otwórz zadanie w planie':'Dodaj zadanie do planu'} <span aria-hidden="true">→</span></button>`;
 }
 function studioEnsurePath(suggestion,force=false){
  if(!suggestion){studioResetPath();studioRenderPath(null);return;}
@@ -270,7 +350,8 @@ async function workspaceLoadPath(id){
  const isCurrent=()=>workspaceCurrent(root,ticket,controller)&&workspaceState.pathController===controller&&workspaceState.pathTask===id&&studioSuggestion(workspaceState.selected)?.id===id;
  const sentProfile=studioProfile(),answers=studioAnswers();
  try{
-  const response=await fetch('/api/development?focus_id='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:sentProfile,answers}),signal:controller.signal});
+  const response=await fetch('/api/development?focus_id='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(await AivadirRevisionClient.payload({profile:sentProfile,answers},{signal:controller.signal})),signal:controller.signal});
+  await AivadirRevisionClient.check(response);
   if(!response.ok)throw Error('Brak ścieżki');
   const data=await response.json();
   if(!isCurrent())return;
@@ -280,6 +361,7 @@ async function workspaceLoadPath(id){
   workspaceState.path=data;workspaceState.pathError=false;studioRenderPath(chosen);
  }catch(error){
   if(!isCurrent())return;
+  if(AivadirRevisionClient.isConflict(error))AivadirRevisionClient.showConflict();
   workspaceState.path=null;workspaceState.pathError=true;studioRenderPath(studioSuggestion(workspaceState.selected));
  }finally{
   if(isCurrent())workspaceState.pathController=null;
@@ -293,8 +375,10 @@ function studioRenderSelection(){
  const focused=document.activeElement,keys=['studioStart','workspaceDevelopment','studioPlan','studioAdd','studioStage','studioStageNav'];
  const oldAction=focused?.closest('#workspace-dashboard')===workspaceState.root?Object.entries(focused.dataset||{}).find(([key])=>keys.includes(key)):null;
  const selectedTaskSelect=focused?.id==='studio-task-select';
+ const stableFocusId=['studio-detail-title','studio-jump','studio-stage-panel'].includes(focused?.id)?focused.id:null;
  const refocus=()=>{
   if(focused?.isConnected)return;
+  if(stableFocusId){el(stableFocusId)?.focus({preventScroll:true});return;}
   if(selectedTaskSelect){el('studio-task-select')?.focus({preventScroll:true});return;}
   if(!oldAction)return;
   const [key,value]=oldAction;
@@ -307,27 +391,30 @@ function studioRenderSelection(){
  if(graded){evidence.dataset.correct=String(row.correct);evidence.dataset.support=row.support;}
  else{delete evidence.dataset.correct;delete evidence.dataset.support;}
  evidence.innerHTML=`<h3>Próby w wybranym obszarze</h3><p class="studio-practice-description">${esc(introTitles[id]||row.label)}</p>
-  <button class="secondary studio-start" data-studio-start="${esc(id)}">${row.attempted===0?'Rozpocznij próbę':row.attempted<row.total?'Kontynuuj próby':'Przejrzyj próby'} <span aria-hidden="true">→</span></button>`;
+  <button class="secondary studio-start" data-studio-start="${esc(id)}">${studioSkillLabel(id)} <span aria-hidden="true">→</span></button><button type="button" id="studio-jump" class="workspace-link" aria-label="Pokaż zadanie w obszarze: ${esc(row.label)}">Pokaż zadanie <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10m-4-4 4 4 4-4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.5"/></svg></button>`;
  delete target.dataset.taskId;delete target.dataset.category;
  if(!workspaceState.report){
-  target.innerHTML=(workspaceState.developmentError?'<h2 id="studio-detail-title">Kierunki niedostępne</h2><p class="workspace-error" role="status">Nie można teraz pobrać zadań.</p><button id="workspace-retry-development" class="secondary">Spróbuj ponownie</button>':'<h2 id="studio-detail-title">Zadanie</h2><p class="workspace-wait" role="status">Sprawdzam dostępne kierunki…</p>')+'<section id="studio-path" class="studio-path" aria-live="polite" aria-labelledby="studio-path-title"><h3 id="studio-path-title">Plan pracy</h3></section>';
+  studioAnnounceResult(workspaceState.developmentError?'Kierunki niedostępne.':'Sprawdzam dostępne kierunki.');
+  target.innerHTML=(workspaceState.developmentError?'<h2 id="studio-detail-title" tabindex="-1">Kierunki niedostępne</h2><p class="workspace-error" role="status">Nie można teraz pobrać zadań.</p><button id="workspace-retry-development" class="secondary">Spróbuj ponownie</button>':'<h2 id="studio-detail-title" tabindex="-1">Zadanie</h2><p class="workspace-wait" role="status">Sprawdzam dostępne kierunki…</p>')+'<section id="studio-path" class="studio-path" aria-labelledby="studio-path-title"><h3 id="studio-path-title">Plan pracy</h3></section>';
   studioEnsurePath(null);refocus();return;
  }
  const suggestion=studioSuggestion(id);
  if(!suggestion){
   const noAll=!workspaceState.report.suggestions.length;
-  target.innerHTML=`<div class="studio-inspector-kicker">${esc(row.label)}</div><h2 id="studio-detail-title" tabindex="-1">${noAll?'Brak nowych propozycji':'Brak zadania w tym obszarze'}</h2><p class="studio-task-description">W aktualnych warunkach nie ma zadania do pokazania.</p><button class="workspace-link" data-workspace-development="">Zobacz kierunki ${jumpArrow}</button><section id="studio-path" class="studio-path" aria-live="polite" aria-labelledby="studio-path-title"><h3 id="studio-path-title">Plan pracy</h3></section>`;
+  studioAnnounceResult('Brak propozycji w obszarze: '+row.label+'.');
+  target.innerHTML=`<div class="studio-inspector-kicker">${esc(row.label)}</div><h2 id="studio-detail-title" tabindex="-1">${noAll?'Brak nowych propozycji':'Brak zadania w tym obszarze'}</h2><p class="studio-task-description">W aktualnych warunkach nie ma zadania do pokazania.</p><div class="studio-empty-actions"><button class="secondary" data-workspace-settings>Zmień warunki</button><button class="workspace-link" data-workspace-development="">Zobacz kierunki ${jumpArrow}</button></div><section id="studio-path" class="studio-path" aria-labelledby="studio-path-title"><h3 id="studio-path-title">Plan pracy</h3></section>`;
   studioEnsurePath(null);refocus();return;
  }
  target.dataset.taskId=suggestion.id;target.dataset.category=suggestion.category;
+ studioAnnounceResult('Proponowane ćwiczenie: '+suggestion.title+'.');
  const scheduled=Object.hasOwn(plan,suggestion.id);
  const options=workspaceState.report.suggestions.filter(item=>item.skill_id===id);
  const grade=suggestion.attempted>0?`Podstawa propozycji: ${suggestion.correct} z ${suggestion.attempted} trafnych odpowiedzi · ${suggestion.attempted}/${suggestion.total} prób`:'To propozycja na start, nie wynik oceny Twoich umiejętności.';
  target.innerHTML=`<div class="studio-task-breadcrumb"><span>${esc(row.label)}</span><span aria-hidden="true">→</span><strong>${esc(suggestion.direction)}</strong><button class="workspace-link" data-workspace-development="${esc(suggestion.id)}">Mapa kierunków ${jumpArrow}</button></div>
- <div class="studio-task-heading"><div><p class="studio-task-status">Proponowane ćwiczenie · ${esc(suggestion.category_label)}${scheduled?' · W Twoim planie':''}</p><h2 id="studio-detail-title" tabindex="-1">${esc(suggestion.title)}</h2><span class="studio-task-meta">${suggestion.minutes} min · ${suggestion.onsite?'Na miejscu':'Także zdalnie'}</span><p class="studio-chain-basis">${esc(grade)}</p><div id="studio-actions" class="studio-actions" aria-live="polite"></div></div><figure class="studio-task-art" aria-hidden="true">${editorialTaskPlate(suggestion)}<figcaption>Ilustracja obszaru</figcaption></figure></div>
+ <div class="studio-task-heading"><div><p class="studio-task-status">${suggestion.attempted?'Proponowane ćwiczenie':'Przykładowe ćwiczenie'} · ${esc(suggestion.category_label)}${scheduled?' · W Twoim planie':''}</p><h2 id="studio-detail-title" tabindex="-1">${esc(suggestion.title)}</h2><span class="studio-task-meta">${suggestion.minutes} min · ${suggestion.onsite?'Na miejscu':'Także zdalnie'}</span><p class="studio-chain-basis">${esc(grade)}</p><div id="studio-actions" class="studio-actions" aria-live="polite"></div></div><figure class="studio-task-art" aria-hidden="true">${editorialTaskPlate(suggestion)}<figcaption>Ilustracja obszaru</figcaption></figure></div>
  <p class="studio-task-description" id="studio-action-preview">${esc(suggestion.action)}</p>
  ${options.length>1?`<label class="studio-other-task" for="studio-task-select"><span>Inne zadanie</span><select id="studio-task-select">${options.map(item=>`<option value="${esc(item.id)}" ${item.id===suggestion.id?'selected':''}>${esc(item.title)}</option>`).join('')}</select></label>`:''}
- <section id="studio-path" class="studio-path" aria-live="polite" aria-labelledby="studio-path-title"><h3 id="studio-path-title">Plan pracy</h3></section>`;
+ <section id="studio-path" class="studio-path" aria-labelledby="studio-path-title"><h3 id="studio-path-title">Plan pracy</h3></section>`;
  studioEnsurePath(suggestion);refocus();
 }
 
@@ -339,7 +426,8 @@ async function workspaceDevelopment(){
  const sentProfile=studioProfile(),answers=studioAnswers();
  workspaceState.report=null;workspaceState.developmentError=false;studioResetPath();studioRenderSelection();
  try{
-  const response=await fetch('/api/development',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:sentProfile,answers}),signal:controller.signal});
+  const response=await fetch('/api/development',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(await AivadirRevisionClient.payload({profile:sentProfile,answers},{signal:controller.signal})),signal:controller.signal});
+  await AivadirRevisionClient.check(response);
   if(!response.ok)throw Error('Brak propozycji');
   const data=await response.json();
   if(!isCurrent())return;
@@ -347,15 +435,19 @@ async function workspaceDevelopment(){
   workspaceState.report=data;studioDefault();studioRenderSelection();
  }catch(error){
   if(!isCurrent())return;
+  if(AivadirRevisionClient.isConflict(error))AivadirRevisionClient.showConflict();
   workspaceState.developmentError=true;studioRenderSelection();
  }
 }
 
-function workspacePlanValid(result,entries){
+function workspacePlanValid(result,entries,today){
  if(!result||!['completed','total','remaining_minutes','overdue'].every(field=>Number.isInteger(result[field])&&result[field]>=0))return false;
- const ids=Object.keys(entries),done=ids.filter(id=>entries[id].done).length;
- if(result.total!==ids.length||result.completed!==done||result.overdue>ids.length-done)return false;
- return result.next_id===null?done===ids.length:ids.includes(result.next_id)&&!entries[result.next_id].done;
+ const ids=Object.keys(entries),pending=ids.filter(id=>!entries[id].done);
+ // Mirror the small existing due-order contract: ties retain insertion order.
+ const next=pending.slice().sort((a,b)=>(entries[a].due||'9999-12-31').localeCompare(entries[b].due||'9999-12-31'))[0]??null;
+ return result.total===ids.length&&result.completed===ids.length-pending.length&&
+  result.remaining_minutes===pending.reduce((n,id)=>n+catalog.tasks[id].minutes,0)&&
+  result.overdue===pending.filter(id=>entries[id].due&&entries[id].due<today).length&&result.next_id===next;
 }
 async function workspacePlan(){
  const root=workspaceState.root,target=el('workspace-plan');
@@ -363,27 +455,35 @@ async function workspacePlan(){
  workspaceState.plan?.abort();
  const controller=new AbortController();workspaceState.plan=controller;
  const ticket=workspaceState.sequence,isCurrent=()=>workspaceCurrent(root,ticket,controller);
- const entries=structuredClone(plan);
- const sentProfile=isDemo?emptyProfile():structuredClone(profile);
+ const entries=structuredClone(plan),today=currentDay();
  delete target.dataset.nextId;target.innerHTML='<p class="workspace-wait" role="status">Sprawdzam terminy…</p>';
  try{
-  const response=await fetch('/api/plan/summary?today='+currentDay(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:1,profile:sentProfile,entries,samples:{}}),signal:controller.signal});
+  const response=await fetch('/api/plan/summary?today='+today,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entries}),signal:controller.signal});
   if(!response.ok)throw Error('Brak podsumowania');
   const result=await response.json();
   if(!isCurrent())return;
-  if(!workspacePlanValid(result,entries))throw Error('Nieprawidłowa odpowiedź');
+  if(!workspacePlanValid(result,entries,today))throw Error('Nieprawidłowa odpowiedź');
   target.dataset.total=result.total;target.dataset.completed=result.completed;
   target.dataset.nextId=result.next_id??'';
   const id=result.next_id,entry=id?entries[id]:null,task=id?catalog.tasks[id]:null;
   const due=entry?.due;
+  const lead=el('field-next');
+  if(task&&lead){
+   // A slow response must not destroy the currently focused action.
+   const wasFocused=lead.contains(document.activeElement);
+   lead.innerHTML=studioLead('plan',id,entry.duty?task.duty:task.title,
+    [due?'Termin: '+displayDue(due):'Bez terminu',task.minutes+' min',due&&due<today?'po terminie':''].filter(Boolean).join(' · '));
+   if(wasFocused)lead.querySelector('button').focus({preventScroll:true});
+  }
   target.innerHTML=`<div class="workspace-plan-progress"><strong>${result.completed}<small> / ${result.total}</small></strong><div><progress aria-label="Ukończone zadania" value="${result.completed}" max="${result.total}"></progress><span>${result.remaining_minutes} min do wykonania${result.overdue?` · ${result.overdue} po terminie`:''}</span></div></div>
-   ${task?`<h4>${esc(entry.duty?task.duty:task.title)}</h4><p class="workspace-direction ${due&&due<currentDay()?'workspace-overdue':''}">${due?`Termin: <time datetime="${esc(due)}">${esc(due)}</time>`:'Bez terminu'} · ${task.minutes} min</p>`:'<p class="workspace-task-action">Wszystkie zadania ukończone.</p>'}
+   ${task?`<h4>${esc(entry.duty?task.duty:task.title)}</h4><p class="workspace-direction ${due&&due<today?'workspace-overdue':''}">${due?`Termin: <time datetime="${esc(due)}">${esc(due)}</time>`:'Bez terminu'} · ${task.minutes} min</p>`:'<p class="workspace-task-action">Wszystkie zadania ukończone.</p>'}
    <button class="secondary workspace-button" data-workspace-plan="${esc(id??'')}">${task?'Przejdź do zadania':'Otwórz mój plan'} <span aria-hidden="true">→</span></button>`;
  }catch(error){
   if(!isCurrent())return;
-  target.innerHTML='<p class="workspace-error" role="status">Nie można teraz odczytać terminów. Plan jest bez zmian.</p><div class="workspace-retry"><button id="workspace-retry-plan" class="secondary workspace-button">Spróbuj ponownie</button><button class="workspace-link" data-workspace-plan="">Otwórz plan</button></div>';
+  target.innerHTML=`<p class="workspace-local-count">${Object.values(entries).filter(v=>v.done).length}/${Object.keys(entries).length} ukończone w Twoim planie</p><p class="workspace-error" role="status">Nie można teraz sprawdzić kolejności. Plan jest bez zmian.</p><div class="workspace-retry"><button id="workspace-retry-plan" class="secondary workspace-button">Spróbuj ponownie</button><button class="workspace-link" data-workspace-plan="">Otwórz plan</button></div>`;
  }
 }
+function workspaceStableFocus(node){if(node){node.tabIndex=-1;node.focus({preventScroll:true});}}
 function workspaceFocus(node){
  if(!node)return;
  node.tabIndex=-1;node.focus({preventScroll:true});
@@ -393,42 +493,52 @@ assessment.addEventListener('click',event=>{
  const button=event.target.closest('button');
  if(!button||button.disabled||!button.closest('#workspace-dashboard'))return;
  const d=button.dataset;
- if(button.id==='studio-retry-evidence'){workspaceEvidence();return;}
- if(d.studioSkill&&Object.hasOwn(questionBank.capabilities,d.studioSkill)){workspaceState.manual=true;workspaceState.selected=d.studioSkill;workspaceState.taskChoice=null;studioResetPath();studioRenderSelection();if(event.detail>0&&matchMedia('(max-width:580px)').matches)el('studio-detail-title')?.scrollIntoView({block:'nearest',behavior:'instant'});return;}
+ // These dashboard controls otherwise bubble to the generic view router.
+ // Move focus before waiting for a network response from the destination.
+ if(Object.hasOwn(d,'openDevelopment')){event.stopPropagation();openDevelopment();workspaceFocus(el('heading'));return;}
+ if(Object.hasOwn(d,'openLab')){event.stopPropagation();openPractice();workspaceFocus(el('heading'));return;}
+ if(button.id==='studio-retry-evidence'){workspaceStableFocus(el('studio-evidence-status'));workspaceEvidence();return;}
+ if(d.studioSkill&&Object.hasOwn(questionBank.capabilities,d.studioSkill)){workspaceState.manual=true;workspaceState.selected=d.studioSkill;workspaceState.taskChoice=null;studioResetPath();studioRenderSelection();return;}
+ if(button.id==='studio-jump'){workspaceFocus(el('studio-detail-title'));return;}
+ if(Object.hasOwn(d,'workspaceSettings')){viewPlan(false);const field=el('minutes');if(field){field.focus({preventScroll:true});field.scrollIntoView({block:'nearest'});}else workspaceFocus(el('heading'));return;}
  if(d.studioStart&&Object.hasOwn(questionBank.capabilities,d.studioStart)){assessment.querySelector('[data-track="'+d.studioStart+'"]')?.click();return;}
  if(d.studioStage){studioSwitchStage(Number(d.studioStage));return;}
  if(d.studioStageNav){studioSwitchStage(workspaceState.stageNumber+(d.studioStageNav==='next'?1:-1));return;}
- if(button.id==='studio-retry-path'){studioEnsurePath(studioSuggestion(workspaceState.selected),true);return;}
+ if(button.id==='studio-retry-path'){workspaceStableFocus(el('workspace-recommendation'));studioEnsurePath(studioSuggestion(workspaceState.selected),true);return;}
  if(d.studioAdd){
   const item=studioSuggestion(workspaceState.selected);
   if(!item||item.id!==d.studioAdd||workspaceState.path?.focus_id!==item.id||!Object.hasOwn(catalog.tasks,item.id))return;
   if(isDemo){profile=emptyProfile();showProfile();edit();}
   plan[item.id]??={done:false,due:null};plan[item.id].duty=true;viewPlan(true,item.id);workspaceFocus(el('heading'));return;
  }
- if(button.id==='workspace-retry-development'){workspaceDevelopment();return;}
- if(button.id==='workspace-retry-plan'){workspacePlan();return;}
+ if(button.id==='workspace-retry-development'){workspaceStableFocus(el('workspace-recommendation'));workspaceDevelopment();return;}
+ if(button.id==='workspace-retry-plan'){workspaceStableFocus(el('workspace-plan'));workspacePlan();return;}
  if(Object.hasOwn(d,'workspaceDevelopment')){
   // The chosen path is loaded by the same server-backed development view.
   // Its opening request is cancelled when a particular task is chosen.
-  openDevelopment();if(Object.hasOwn(catalog.tasks,d.workspaceDevelopment))requestDevelopment(true,d.workspaceDevelopment);
+  openDevelopment();workspaceFocus(el('heading'));if(Object.hasOwn(catalog.tasks,d.workspaceDevelopment))requestDevelopment(true,d.workspaceDevelopment);
   return;
  }
- if(Object.hasOwn(d,'workspacePlan')||Object.hasOwn(d,'studioPlan')){
-  const taskId=d.workspacePlan??d.studioPlan;viewPlan(true,taskId||null);
+ if(Object.hasOwn(d,'workspacePlan')||Object.hasOwn(d,'studioPlan')||Object.hasOwn(d,'fieldPlan')){
+  const taskId=d.workspacePlan??d.studioPlan??d.fieldPlan;viewPlan(true,taskId||null);
   if(taskId){
    const marker=Array.from(el('myplan').querySelectorAll('[data-toggle]')).find(item=>item.dataset.toggle===taskId);
    workspaceFocus(marker?.closest('.plan-card')?.querySelector('h3')||el('heading'));
   }else workspaceFocus(el('heading'));
   return;
  }
- if(Object.hasOwn(d,'workspaceCustom')){
-  openCustom();
-  if(d.workspaceCustom){
-   if(typeof selectCustomInspector==='function'){selectCustomInspector(d.workspaceCustom,true);return;}
-   const card=Array.from(customWork.querySelectorAll('[data-custom-id]')).find(item=>item.dataset.customId===d.workspaceCustom);
+ if(Object.hasOwn(d,'workspaceCustom')||Object.hasOwn(d,'fieldCustom')){
+  const id=d.workspaceCustom??d.fieldCustom;openCustom();
+  if(id){
+   if(typeof selectCustomInspector==='function'){selectCustomInspector(id,true);return;}
+   const card=Array.from(customWork.querySelectorAll('[data-custom-id]')).find(item=>item.dataset.customId===id);
    workspaceFocus(card?.querySelector('h3')||el('heading'));
+  }else if(customState.board.tasks.length){
+   // A populated board can have no pending item; opening the board is not
+   // permission to create another task.
+   workspaceFocus(el('heading'));
   }else{
-   customEditor();
+   el('custom-create')?.focus({preventScroll:true});customEditor();
   }
   return;
  }

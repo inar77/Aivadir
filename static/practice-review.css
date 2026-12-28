@@ -1,0 +1,53 @@
+/* Functional, source-linked explanations displayed only after an answer. */
+#lab-workspace .practice-visual-review{--pr-ink:#37483e;--pr-quiet:#526256;--pr-line:#cbcec0;--pr-paper:#faf7ec;--pr-green:#597b6e;--pr-brown:#a36a4c;--pr-grey:#dedfd1;margin:13px 0 0;padding:13px 12px 9px;border:1px solid var(--pr-line);border-radius:3px;background:var(--pr-paper);color:var(--pr-ink);min-width:0;font:400 13px/1.35 AtelierSans,'Segoe UI',sans-serif;overflow-wrap:anywhere}
+#lab-workspace .practice-visual-review .pr-heading{display:block;margin:0 0 12px;padding:0;background:transparent;border:0;color:var(--pr-ink)}
+#lab-workspace .practice-visual-review h3{margin:0 0 4px;font:400 22px/1.15 var(--b-serif,Georgia,serif);letter-spacing:-.02em;color:var(--pr-ink)}
+#lab-workspace .practice-visual-review p{margin:0;color:var(--pr-quiet);font-size:12px;line-height:1.4}
+#lab-workspace .pr-axis-labels{display:flex;justify-content:space-between;align-items:center;color:var(--pr-quiet);font:500 11px/1.25 AtelierSans,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;margin:8px 0 3px;padding:0 2px}
+#lab-workspace .pr-rows{list-style:none;padding:0;margin:0;border-top:1px solid var(--pr-line)}
+#lab-workspace .pr-row{padding:7px 5px 5px;border-bottom:1px solid var(--pr-line);min-width:0}
+#lab-workspace .pr-row.pr-target{background:#e8eee0;box-shadow:inset 3px 0 #668276}
+#lab-workspace .pr-row-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;color:var(--pr-quiet);gap:3px 8px;font-size:12px}
+#lab-workspace .pr-row-name{font-weight:700;color:var(--pr-ink);font-size:13px}
+#lab-workspace .pr-row-head .pr-key-label{margin-left:auto;color:#385748;font-size:11.5px;font-weight:650}
+#lab-workspace .pr-row-head .pr-own{font-size:11px;color:#794c37;text-decoration:underline;text-underline-offset:2px}
+#lab-workspace .pr-calculation{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;line-height:1.35;color:var(--pr-ink);font-size:13px;font-variant-numeric:tabular-nums;margin:4px 0 2px;min-width:0}
+#lab-workspace .pr-calculation b{font-weight:550}
+#lab-workspace .pr-calculation strong{font-weight:700;font-size:14px}
+#lab-workspace .pr-calculation span{color:var(--pr-quiet);font-size:12px}
+#lab-workspace .pr-svg{width:100%;height:28px;display:block;margin:2px 0 0;overflow:visible}
+#lab-workspace .pr-track{fill:var(--pr-grey);stroke:none}
+#lab-workspace .pr-total,#lab-workspace .pr-valid-work,#lab-workspace .pr-received{fill:var(--pr-green);stroke:none}
+#lab-workspace .pr-negative,#lab-workspace .pr-overrun,#lab-workspace .pr-remaining{fill:var(--pr-brown);stroke:none}
+#lab-workspace .pr-endpoint{fill:var(--pr-ink);stroke:var(--pr-paper);stroke-width:1}
+#lab-workspace .pr-axis-mark,#lab-workspace .pr-zero{stroke:#5a685f;stroke-width:1.2}
+#lab-workspace .pr-band{fill:#c4d2bc;stroke:none}
+#lab-workspace .pr-bound{stroke:#567366;stroke-width:1.15;stroke-dasharray:3 2}
+#lab-workspace .pr-in-marker{fill:#425e52;stroke:var(--pr-paper);stroke-width:1.5}
+#lab-workspace .pr-out-marker{stroke:#81472e;stroke-width:1.4;fill:#d7ad8a}
+#lab-workspace .pr-own-equation,#lab-workspace .pr-queue-final{margin:9px 0 2px!important;color:var(--pr-ink)!important;font-size:13px!important}
+#lab-workspace .pr-queue-final strong{font-size:17px;margin-left:4px}
+#lab-workspace .pr-window{fill:#c6cabc;stroke:#718174;stroke-width:1}
+#lab-workspace .pr-ready{stroke:#394b4f;stroke-width:1.15;stroke-dasharray:3 3}
+#lab-workspace .pr-deadline{stroke:#995138;stroke-width:1.25}
+#lab-workspace .pr-limit{stroke:var(--pr-ink);stroke-width:1.6}
+#lab-workspace .pr-unused{stroke:#6f766b;stroke-width:1.3;stroke-dasharray:3 2;fill:var(--pr-paper)}
+#lab-workspace .pr-time-key{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0;color:var(--pr-quiet);font-size:11px}
+#lab-workspace .pr-time-key>span{display:inline-flex;align-items:center;gap:4px;line-height:1.3}
+#lab-workspace .pr-time-key i{display:inline-block;width:14px;height:7px;box-sizing:border-box}
+#lab-workspace .pr-key-window{background:#c6cabc;border:1px solid #718174}
+#lab-workspace .pr-time-key .pr-key-ready,#lab-workspace .pr-time-key .pr-key-deadline{width:7px;height:12px;border-left:1.5px dashed #394b4f}
+#lab-workspace .pr-time-key .pr-key-deadline{border-left:1.5px solid #995138}
+#lab-workspace .pr-key-work,#lab-workspace .pr-key-received{background:var(--pr-green)}
+#lab-workspace .pr-key-overrun,#lab-workspace .pr-key-remaining{background:var(--pr-brown)}
+#lab-workspace .pr-key-unused{border:1px dashed #6f766b;background:var(--pr-paper)}
+#lab-workspace .pr-unused-note{display:block;font-size:11px;color:#526357;margin-bottom:3px;line-height:1.35}
+#lab-workspace .pr-text{margin-top:5px;border-top:1px solid #d5dacd;color:#384c43}
+#lab-workspace .pr-text summary{cursor:pointer;min-height:44px;display:flex;align-items:center;line-height:1.35;font-size:13px;font-weight:650;gap:8px}
+#lab-workspace .pr-text summary::before{content:'+';font-size:18px;font-weight:400;line-height:1}
+#lab-workspace .pr-text[open] summary::before{content:'−'}
+#lab-workspace .pr-text p{margin:0 0 8px;font-size:13px;color:#42564f;line-height:1.45}
+#lab-workspace .pr-text summary:focus-visible,#lab-workspace #practice-text-only:focus-visible{outline:2px solid #92553a;outline-offset:3px}
+#lab-workspace #practice-text-only{margin:8px 0 0 6px;min-height:44px}
+@media(max-width:500px){#lab-workspace .practice-visual-review{padding:11px 9px 7px}#lab-workspace .practice-visual-review h3{font-size:21px}#lab-workspace .pr-row{padding:7px 3px 4px}#lab-workspace .pr-calculation{gap:3px 6px}#lab-workspace .pr-row-head .pr-key-label{margin-left:0}#lab-workspace .pr-svg{height:28px}}
+@media (forced-colors:active){#lab-workspace .practice-visual-review{border-color:CanvasText;background:Canvas;color:CanvasText}#lab-workspace .pr-row.pr-target{outline:1px solid CanvasText;box-shadow:none;background:Canvas}#lab-workspace .pr-svg .pr-track,#lab-workspace .pr-svg .pr-window,#lab-workspace .pr-svg .pr-band{fill:Canvas;stroke:CanvasText;stroke-width:1;stroke-dasharray:2 2}#lab-workspace .pr-svg .pr-total,#lab-workspace .pr-svg .pr-received,#lab-workspace .pr-svg .pr-valid-work{fill:CanvasText;stroke:CanvasText}#lab-workspace .pr-svg .pr-negative,#lab-workspace .pr-svg .pr-overrun,#lab-workspace .pr-svg .pr-remaining{fill:Canvas;stroke:CanvasText;stroke-width:1.3}#lab-workspace .pr-svg .pr-unused{fill:Canvas;stroke:CanvasText;stroke-dasharray:3 2}#lab-workspace .pr-svg .pr-bound,#lab-workspace .pr-svg .pr-axis-mark,#lab-workspace .pr-svg .pr-zero,#lab-workspace .pr-svg .pr-ready,#lab-workspace .pr-svg .pr-deadline,#lab-workspace .pr-svg .pr-limit{stroke:CanvasText}#lab-workspace .pr-svg .pr-endpoint,#lab-workspace .pr-svg .pr-in-marker,#lab-workspace .pr-svg .pr-out-marker{fill:Canvas;stroke:CanvasText}#lab-workspace .pr-time-key i{border:1px solid CanvasText}}

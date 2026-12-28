@@ -1,0 +1,4 @@
+/* The legacy module-scene max-width was sized for compact icon-like artwork.
+   These detailed exercise plates use the available existing figure area while
+   retaining its height, padding and the surrounding layout. */
+#development-workspace .development-image .exercise-engraving{max-width:100%}

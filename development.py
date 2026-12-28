@@ -143,22 +143,27 @@ def _category(result: Evidence) -> Category:
 def _evidence_note(key: str, keys: tuple[str, ...], evidence: dict[str, Evidence]) -> str:
     label = CAPABILITIES[key].label
     primary = evidence[key]
-    if primary.attempted:
-        base = f"{label}: {primary.correct} poprawnych odpowiedzi na {primary.attempted} rozwiązanych prób; w banku {primary.total}."
-        if primary.support == "supported":
-            base += " Wszystkie próby z tego obszaru rozwiązane poprawnie. Warto zastosować je w konkretnym zadaniu."
-        elif primary.correct:
-            base += " Część odpowiedzi jest poprawna; warto poszerzyć i utrwalić ten zakres."
-        else:
-            base += " Warto powtórzyć podstawy i spróbować na przykładzie z informacją zwrotną."
+
+    def numbers(row: Evidence) -> str:
+        if not row.attempted:
+            return f"wykonane próby: 0 z {row.total}"
+        return (f"trafne odpowiedzi: {row.correct} z {row.attempted}; "
+                f"wykonane próby: {row.attempted} z {row.total}")
+
+    if not primary.attempted:
+        advice = "Możesz poznać ten obszar. Brak odpowiedzi nie jest wynikiem."
+    elif primary.correct == primary.attempted:
+        advice = ("Pozostałe próby nie były oceniane." if primary.attempted < primary.total
+                  else "Sprawdź tę metodę w nowym przykładzie.")
+    elif primary.correct:
+        advice = "Wróć do błędnych odpowiedzi i porównaj je z danymi w zadaniu."
     else:
-        base = f"{label}: 0 z {primary.total} prób rozwiązanych. To okazja do poznania obszaru, nie wynik dopasowania."
-    other = [
-        f"{CAPABILITIES[k].label} ({evidence[k].correct} poprawnych / {evidence[k].attempted} rozwiązanych z {evidence[k].total})"
-        for k in keys[1:]
-    ]
+        advice = "Przejdź ponownie przez jeden z wykonanych przykładów."
+
+    base = f"{label} ({numbers(primary)}). {advice}"
+    other = [f"{CAPABILITIES[k].label} ({numbers(evidence[k])})" for k in keys[1:]]
     if other:
-        base += " Dodatkowy obszar związany z zadaniem: " + "; ".join(other) + "."
+        base += " Dodatkowo: " + "; ".join(other) + "."
     return base
 
 

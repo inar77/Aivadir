@@ -1,0 +1,31 @@
+/* The first visible tab is also the first keyboard destination. Mobile
+   navigation remains a visible grid, not a collapsed menu of hidden actions. */
+@media(max-width:620px){
+ body>header nav>button:not(#help){
+  min-height:44px;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:12px;
+  line-height:1.15;
+  padding-inline:2px;
+ }
+ body>header nav #custom-tab{justify-self:stretch}
+ body>header nav #help{min-height:44px}
+}
+@media(min-width:621px) and (max-width:1050px){
+ body>header nav>button:not(#help){min-height:44px}
+ body>header nav #help{min-height:44px}
+}
+@media(max-width:620px){
+ body>header nav>button:not(#help){width:100%;justify-self:stretch}
+}
+
+/* With user-selected system colours, a double line still identifies the
+   current section independently of colour and independently of focus. */
+@media(forced-colors:active){
+ body>header nav>button[aria-current="page"]{border-bottom:4px double CanvasText}
+ body>header nav>button[aria-current="page"],
+ body>header nav>button[aria-current="page"] :is(.nav-full,.nav-short){text-decoration:underline double;text-underline-offset:.2em}
+}

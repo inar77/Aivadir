@@ -108,6 +108,7 @@ def run_browser(browser,url,w,folder):
         expect(page.locator('#custom-dialog')).to_be_visible()
         page.locator('#custom-title').fill(title);page.locator('#custom-description').fill(description);page.locator('#custom-success').fill(success)
         page.locator('#custom-skill').select_option(primary)
+        if page.locator('.custom-editor-additional').count() and page.locator('.custom-editor-additional').get_attribute('open') is None: page.locator('.custom-editor-additional>summary').click()
         page.locator('#custom-secondary-1').select_option(second)
         page.locator('#custom-sector').select_option(sector);page.locator('#custom-minutes').fill(str(minutes));page.locator('#custom-onsite').set_checked(onsite)
         if topic:page.locator(f'[data-custom-topic="{topic}"]').click()
@@ -229,7 +230,7 @@ def run_browser(browser,url,w,folder):
             f=Path(tmp)/'wrong-plan.json';f.write_text(json.dumps(literal_board),encoding='utf-8')
             page.locator('#import-file').set_input_files(f)
             expect(page.locator('#notice')).to_contain_text('To plik własnych zadań');page.wait_for_timeout(100)
-        assert not any(path=='/api/plan/restore' for path,_ in posts[prev:]);assert export_core()==base
+        assert not any(path in ('/api/plan/restore','/api/plan/restore-v3') for path,_ in posts[prev:]);assert export_core()==base
         # A stale matching response from before leaving the board must not mutate it or other views.
         held=[]
         def hold(route):held.append(route)
@@ -252,7 +253,9 @@ def run_browser(browser,url,w,folder):
                 try:route.continue_()
                 except Exception:pass
             page.unroute(pattern,hold);page.wait_for_timeout(200)
-        assert len(dialogs)==before_dialogs;assert export_core()==base
+        # The single decision is now made before transmitting free text.
+        # Navigation while the HTTP reply is held must not ask again or apply it.
+        assert len(dialogs)==before_dialogs+1 and 'Wysłać' in dialogs[-1][1];assert export_core()==base
         tab();assert export_board()==literal_board
         # Delete, then restore exact copy and reenter via logo; no duplicate tasks or global mutation.
         tab();options(other);action(row(other).locator('[data-custom-delete]').click);after_delete=export_board()
@@ -269,14 +272,19 @@ def run_browser(browser,url,w,folder):
         page.locator('#clear').click();page.locator('#custom-tab').click();expect(workspace).to_be_visible()
         expect(workspace.locator('.custom-task')).to_have_count(0)
         assert export_board()=={'version':1,'tasks':[]}
-        cleared=export_core();assert not cleared['entries'] and not cleared['history']['attempts'] and not cleared['assessment']['samples']
+        cleared=export_core();assert not cleared['entries'] and not cleared['history']['attempts'] and cleared['assessment_draft'] is None and not cleared['detached_drafts']
         assert not ctx.cookies() and page.evaluate('localStorage.length + sessionStorage.length')==0
         assert not errors,errors;assert not foreign,foreign;assert all(typ=='confirm' for typ,_ in dialogs),dialogs
         assert not bad,bad
         for path,body in posts:
             if isinstance(body,dict):
                 assert 'history' not in body,(path,body)
-                if path=='/api/custom/match':assert set(body)=={'profile','answers','board'}
+                if path=='/api/custom/match':
+                    assert set(body)=={'profile','answers','board','bank_version','method_version'}
+                    assert body['board']['version']=='custom.requirements.v1'
+                    assert all(set(task)=={'id','skill_id','secondary_skill_ids','sector','minutes','onsite','topics','status'} for task in body['board']['tasks'])
+                    from assessment import BANK_VERSION,METHOD_VERSION
+                    assert (body['bank_version'],body['method_version'])==(BANK_VERSION,METHOD_VERSION)
                 if path=='/api/custom/restore':assert set(body)=={'version','tasks'}
                 if path not in ('/api/custom/match','/api/custom/restore'):assert 'board' not in body and 'tasks' not in body
         print(f'{w}px: created 2 actual tasks → 4/4 precision + missing secondary → remove secondary strength → planned/done/revert → separate board restore literal markup → invalid restore rollback → delete → restore → navigation race → clear; no global history/plan changes, no overflow/errors/foreign requests',flush=True)

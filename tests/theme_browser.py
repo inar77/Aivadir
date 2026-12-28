@@ -111,13 +111,17 @@ def run_browser(browser,url,w,folder):
         page.locator('#custom-create').click();expect(page.locator('#custom-dialog')).to_be_visible()
         page.locator('#custom-title').fill(title);page.locator('#custom-description').fill('Porównaj dane z przykładowego stanowiska i opisz rozbieżności.')
         page.locator('#custom-success').fill('Tabela zawiera trzy wiersze z poprawnymi jednostkami.')
-        page.locator('#custom-skill').select_option(primary);page.locator('#custom-secondary-1').select_option(second);page.locator('#custom-minutes').fill(str(minutes));page.locator('#custom-onsite').set_checked(onsite)
+        page.locator('#custom-skill').select_option(primary)
+        if page.locator('.custom-editor-additional').count() and page.locator('.custom-editor-additional').get_attribute('open') is None: page.locator('.custom-editor-additional>summary').click()
+        page.locator('#custom-secondary-1').select_option(second);page.locator('#custom-minutes').fill(str(minutes));page.locator('#custom-onsite').set_checked(onsite)
         return page.locator('#custom-save')
     try:
-        page.goto(url,wait_until='networkidle');expect(page.locator('#workspace-dashboard.studio')).to_be_visible()
+        page.goto(url+'/?practice-edition=1',wait_until='networkidle');expect(page.locator('#workspace-dashboard.studio')).to_be_visible()
         capture('assessment',['.studio-map-header h2','.studio-map-header p','.studio-node-label b','.studio-node-count small','.studio-inspector-kicker','#studio-detail-title','#studio-evidence .primary','#workspace-recommendation h4','#workspace-recommendation p','#workspace-plan h4','#workspace-history p'])
         # Keyboard navigation focus decoration, not merely active styling.
-        page.locator('nav .brand').focus();page.keyboard.press('Tab');expect(page.locator('#development-tab')).to_be_focused()
+        page.locator('nav .brand').focus();page.keyboard.press('Tab');expect(page.locator('#assessment-tab')).to_be_focused()
+        first_focus=contrast('#assessment-tab');assert first_focus['focusVisible'] and 'none' not in first_focus['outline'],first_focus
+        page.keyboard.press('Tab');expect(page.locator('#development-tab')).to_be_focused()
         focused=contrast('#development-tab');assert focused['focusVisible'] and 'none' not in focused['outline'],focused
         capture('keyboard-focus',['#development-tab'],focus=True)
         page.keyboard.press('Enter');expect(page.locator('#development-workspace .development-focus')).to_be_visible()

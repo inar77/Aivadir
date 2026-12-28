@@ -1,0 +1,222 @@
+/* Calendar proofs. All rules are scoped to this optional in-plan tool. */
+#myplan .ad-study-week{
+  --sw-paper:var(--b-paper,#fffdf7);--sw-ink:var(--b-ink,#2f3c3a);--sw-muted:#53625e;
+  --sw-line:#cbcfc3;--sw-moss:#426260;--sw-copper:#925138;--sw-tint:#f0ede2;
+  container-type:inline-size;margin:22px 0;min-width:0;color:var(--sw-ink);
+}
+#myplan .ad-study-week *,#myplan .ad-study-week *::before,#myplan .ad-study-week *::after{box-sizing:border-box}
+#myplan .ad-study-week :is(h2,h3,p,ul,fieldset){margin:0}
+#myplan .ad-study-week :is(button,input,summary){font-family:inherit}
+#myplan .ad-study-week :is(button,input,summary):focus-visible{outline:2px solid #884d35;outline-offset:3px}
+#myplan .ad-study-week button:disabled{cursor:not-allowed}
+#myplan .ad-study-week .sw-intro{
+  display:flex;align-items:center;gap:23px;border:1px solid var(--sw-line);border-left:3px solid var(--sw-copper);
+  background:var(--sw-paper);padding:11px 22px;
+}
+#myplan .sw-drawing{width:93px;height:60px;flex:none}
+#myplan .sw-intro-copy{flex:1}
+#myplan .ad-study-week .sw-intro h2,#myplan .ad-study-week .sw-title{
+  font:500 clamp(20px,2.1vw,30px)/1.13 var(--b-serif,Georgia,serif);letter-spacing:-.03em;color:var(--sw-ink);
+}
+#myplan .ad-study-week .sw-intro p,#myplan .ad-study-week .sw-subtitle{margin-top:4px;font-size:14px;line-height:1.45;color:var(--sw-muted)}
+#myplan .sw-open{white-space:nowrap;min-height:44px}
+#myplan .sw-sheet{background:var(--sw-paper);border:1px solid var(--sw-line);border-top:3px solid var(--sw-moss);padding:17px 20px}
+#myplan .sw-sheet-head,#myplan .sw-budget-top,#myplan .sw-foot,#myplan .sw-overview,#myplan .sw-editor-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px 20px;
+}
+#myplan .sw-sheet-head{align-items:flex-start}
+#myplan .sw-sheet-head>div,#myplan .sw-foot>div{min-width:0}
+#myplan .ad-study-week .sw-link{border:0;background:transparent;color:#36575b;font-weight:650;font-size:13px;
+  min-height:40px;padding:5px 0;text-decoration:underline;text-underline-offset:3px}
+#myplan .sw-tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:0;border-bottom:1px solid var(--sw-line);
+  padding:0;margin:13px 0 0!important;column-gap:20px;min-width:0}
+#myplan .sw-task{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);align-content:center;align-items:start;gap:1px 9px;
+  padding:9px 5px;min-height:56px;border-top:1px solid var(--sw-line);cursor:pointer}
+#myplan .sw-task input,#myplan .sw-include input,#myplan .sw-onsite input{width:17px;height:17px;margin:1px 0 0;accent-color:var(--sw-moss)}
+#myplan .sw-task:has(input:checked){background:#e8ebe1}
+#myplan .sw-task .sw-task-name{font-weight:620;font-size:14px;line-height:1.35;color:var(--sw-ink)}
+#myplan .sw-task small{grid-column:2;font-size:12px;color:var(--sw-muted)}
+#myplan .sw-foot{margin-top:14px;padding-top:10px}
+#myplan .sw-count{font-size:14px;font-weight:650;color:var(--sw-ink);font-variant-numeric:tabular-nums}
+#myplan .ad-study-week .sw-privacy{font-size:12px;line-height:1.4;color:var(--sw-muted);margin-top:4px}
+#myplan .sw-status:empty,#myplan .sw-error:empty{display:none}
+#myplan .ad-study-week .sw-status:not(:empty){border-left:3px solid var(--sw-copper);padding:7px 12px;color:var(--sw-ink);background:var(--sw-tint);font-size:13px;margin:5px 0}
+#myplan .sw-budget-top{margin:12px 0}
+#myplan .sw-budget-top label,#myplan .sw-day-controls>label:first-child{display:flex;align-items:center;gap:9px;
+  font-size:13px;font-weight:650;margin:0;color:var(--sw-ink)}
+#myplan .sw-budget-top input,#myplan .sw-day-controls input[type=number]{font-family:inherit;font-weight:500;font-size:14px;line-height:1.3;color:var(--sw-ink);background:#fffdf9;
+  width:auto;min-width:0;border:1px solid #9faea2;border-radius:4px;min-height:40px;padding:6px 9px}
+#myplan .sw-day-chooser{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#myplan .sw-day-btn,#myplan .sw-result-day{border:1px solid var(--sw-line);border-radius:0;color:var(--sw-ink);background:#f7f5ec;
+  line-height:1.25;font-size:12px;min-height:50px;min-width:0}
+#myplan .sw-day-btn{display:grid;justify-items:center;align-content:center;gap:2px;padding:5px 1px}
+#myplan .sw-day-btn b{font:500 23px/1.06 var(--b-serif,Georgia,serif);color:var(--sw-ink)}
+#myplan .sw-day-btn small,#myplan .sw-day-btn>span{font-size:12px;color:var(--sw-muted)}
+#myplan .sw-day-btn[aria-pressed=true],#myplan .sw-result-day[aria-pressed=true]{border-color:#9b745c;box-shadow:inset 0 3px var(--sw-copper);background:#f2ecdc}
+#myplan .sw-day-btn:hover,#myplan .sw-result-day:hover{border-color:var(--sw-moss)}
+#myplan .sw-editor{margin-top:7px;border:1px solid var(--sw-line);background:#f7f5ec;padding:11px 14px}
+#myplan .sw-editor-head h3,#myplan .sw-detail h3,#myplan .sw-outside h3{
+  font:500 21px/1.16 var(--b-serif,Georgia,serif);letter-spacing:-.025em;color:var(--sw-ink)}
+#myplan .sw-editor-head h3:first-letter,#myplan .sw-detail h3:first-letter{text-transform:uppercase}
+#myplan .sw-include,#myplan .sw-onsite{display:inline-flex;align-items:center;gap:7px;min-height:33px;
+  font-size:13px;line-height:1.35;color:var(--sw-ink);margin:0}
+#myplan .sw-day-controls{display:flex;align-items:center;gap:8px 17px;border-top:1px solid var(--sw-line);margin-top:7px;padding-top:8px;flex-wrap:wrap}
+#myplan .sw-day-controls input[type=number]{width:75px}
+#myplan .sw-day-controls input:disabled,#myplan .sw-preset:disabled{background:#eeece3;border-color:#ccd1c7;color:#62706a}
+#myplan .sw-presets{display:flex;gap:4px;flex-wrap:wrap}
+#myplan .sw-preset{border:1px solid #adbaae;background:#fffdf8;padding:5px 8px;min-height:35px;font-size:13px;color:var(--sw-moss);border-radius:4px}
+#myplan .sw-preset[aria-pressed=true]{border-color:var(--sw-moss);background:#e4e9de;font-weight:650}
+#myplan .sw-error{display:block;color:#894523;font-weight:600;font-size:13px;margin-top:5px}
+#myplan .sw-overview{padding:10px 0}
+#myplan .sw-result-numbers{font-size:14px}
+#myplan .sw-result-numbers b{font:500 29px/1.1 var(--b-serif,Georgia,serif);letter-spacing:-.04em;margin-right:4px}
+#myplan .sw-week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));isolation:isolate;border-left:1px solid var(--sw-line)}
+#myplan .sw-result-day{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:9px 9px 7px;
+  border-left:0;background:#f8f6ee;min-width:0;text-align:center}
+#myplan .sw-stamp{display:flex;justify-content:space-between;align-items:baseline;gap:1px 5px;flex-wrap:wrap}
+#myplan .sw-stamp b{font-size:14px}
+#myplan .sw-stamp small,#myplan .sw-used-number{font-size:12px;font-variant-numeric:tabular-nums;color:var(--sw-muted)}
+#myplan .sw-track{display:block;width:100%;height:84px;position:relative;border-bottom:1px solid #7e8d80}
+#myplan .sw-track i{display:block;position:absolute;bottom:0}
+#myplan .sw-capacity{left:16%;width:68%;height:var(--extent);
+  background:repeating-linear-gradient(130deg,#d5ded2 0 2px,#e9eee4 2px 6px);border:1px solid #9bad9c;border-bottom:0}
+#myplan .sw-used{left:-1px;right:-1px;height:var(--extent);background:#52716a}
+#myplan .sw-divide{position:absolute;left:0;right:0;bottom:var(--at);height:1px;background:var(--sw-paper)}
+#myplan .sw-zero,#myplan .sw-missing{left:50%;transform:translateX(-50%);width:10px}
+#myplan .sw-zero{height:3px;background:var(--sw-moss)}
+#myplan .sw-missing{height:22px;border-left:1px dashed #b6bbae;transform:none;width:1px}
+#myplan .sw-key{display:flex;justify-content:flex-end;align-items:center;gap:8px 17px;flex-wrap:wrap;padding:6px 0;color:var(--sw-muted);font-size:12px}
+#myplan .sw-key span{display:inline-flex;align-items:center;gap:5px}
+#myplan .sw-key span:before{content:'';display:inline-block;width:12px;height:8px}
+#myplan .sw-key-used:before{background:#52716a}
+#myplan .sw-key-free:before{background:repeating-linear-gradient(130deg,#b9c9b9 0 2px,#e9eee4 2px 5px);border:1px solid #8e9f8c}
+#myplan .sw-key-absent:before{height:0!important;border-top:1px dashed #68776a}
+#myplan .sw-detail{padding:11px 14px;background:#f2f1e7;border-left:2px solid var(--sw-moss)}
+#myplan .sw-detail>p{font-size:13px;line-height:1.4;color:var(--sw-muted);margin-top:3px}
+#myplan .sw-slots{list-style:none;padding:0}
+#myplan .sw-slots li{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--sw-line);padding:6px 0;margin-top:5px}
+#myplan .sw-slots b{font-size:14px;font-weight:620}
+#myplan .sw-slots small{font-size:12px;color:var(--sw-muted);font-variant-numeric:tabular-nums}
+#myplan .sw-outside{margin-top:14px}
+#myplan .sw-outside h3{margin-bottom:5px}
+#myplan .ad-study-week :is(.sw-conflict,.sw-completed,.sw-method){background:transparent;border:0;border-top:1px solid var(--sw-line);border-radius:0;padding:0;margin:4px 0 0}
+#myplan .sw-conflict summary{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;min-height:39px;padding:4px 0;cursor:pointer;font-size:14px}
+#myplan .sw-conflict summary span{color:#7d4d32;font-weight:550;font-size:12px;margin-left:auto}
+#myplan .sw-conflict summary:after{content:'+';font-size:17px;color:var(--sw-copper)}
+#myplan .sw-conflict[open] summary:after{content:'−'}
+#myplan .sw-conflict p,#myplan .sw-completed p,#myplan .sw-method p{font-size:13px;color:var(--sw-muted);line-height:1.45;margin:3px 0 7px}
+#myplan .sw-completed summary,#myplan .sw-method summary{display:list-item;padding:6px 0;font-size:13px;line-height:1.5;min-height:35px;color:#405c58;cursor:pointer}
+@container(max-width:680px){
+  #myplan .sw-sheet{padding:12px}
+  #myplan .ad-study-week .sw-intro{padding:10px 12px;gap:12px}
+  #myplan .sw-drawing{width:64px;height:46px}
+  #myplan .sw-sheet-head,#myplan .sw-budget-top,#myplan .sw-editor-head,#myplan .sw-foot,#myplan .sw-overview{gap:7px 11px}
+  #myplan .sw-tasks{grid-template-columns:1fr}
+  #myplan .sw-day-btn small{font-size:11px}
+  #myplan .sw-result-day{padding:7px 4px;gap:4px}
+  #myplan .sw-week-grid{border:0;gap:2px}
+  #myplan .sw-stamp{display:block}
+  #myplan .sw-stamp b,#myplan .sw-stamp small{display:block}
+  #myplan .sw-key{justify-content:flex-start}
+}
+@container(max-width:500px){
+  #myplan .ad-study-week .sw-intro{display:grid;grid-template-columns:51px 1fr}
+  #myplan .sw-intro .sw-open{grid-column:2;justify-self:start}
+  #myplan .sw-drawing{width:51px;height:40px}
+  #myplan .ad-study-week .sw-title{font-size:23px}
+  #myplan .sw-sheet-head>.sw-link{max-width:66px;line-height:1.3}
+  #myplan .sw-foot,#myplan .sw-overview,#myplan .sw-editor-head,#myplan .sw-budget-top{flex-wrap:wrap}
+  #myplan .sw-foot>button{margin-top:2px}
+  #myplan .sw-day-chooser{gap:2px}
+  #myplan .sw-day-btn b{font-size:19px}
+  #myplan .sw-day-btn{min-height:60px}
+  #myplan .sw-day-controls{gap:6px 10px}
+  #myplan .sw-presets{gap:3px}
+  #myplan .sw-preset{padding:4px 6px}
+  #myplan .sw-editor{padding:8px}
+  #myplan .sw-week-grid{grid-template-columns:1fr;gap:0;border-bottom:1px solid var(--sw-line)}
+  #myplan .sw-result-day{display:grid;grid-template-columns:minmax(83px,.72fr) minmax(60px,1fr) 59px;align-items:center;gap:6px;
+    min-height:36px;padding:5px 7px;border:1px solid var(--sw-line);border-bottom:0}
+  #myplan .sw-result-day[aria-pressed=true]{box-shadow:inset 3px 0 var(--sw-copper)}
+  #myplan .sw-stamp{display:flex;justify-content:flex-start;align-items:baseline;flex-wrap:nowrap}
+  #myplan .sw-stamp b{min-width:23px}
+  #myplan .sw-track{height:13px;border:0;border-left:1px solid #829182}
+  #myplan .sw-capacity{left:0;bottom:1px!important;width:var(--extent);height:10px;border:1px solid #9bad9c}
+  #myplan .sw-used{left:-1px;top:-1px;bottom:-1px!important;right:auto;height:auto;width:var(--extent)}
+  #myplan .sw-divide{left:var(--at);width:1px;right:auto;top:0;bottom:0;height:auto}
+  #myplan .sw-zero{left:0;bottom:5px!important;transform:none;width:4px;height:3px}
+  #myplan .sw-missing{left:0;bottom:6px!important;width:24px;height:0;border:0;border-bottom:1px dashed #98a595}
+  #myplan .sw-used-number{text-align:right}
+  #myplan .sw-conflict summary{display:grid;grid-template-columns:minmax(0,1fr) 12px;column-gap:7px;padding:5px 0}
+  #myplan .sw-conflict summary span{grid-row:2;grid-column:1;margin:0}
+  #myplan .sw-conflict summary:after{grid-column:2;grid-row:1/3}
+  #myplan .sw-slots li{display:block}
+  #myplan .sw-slots small{display:block}
+}
+@media print{#myplan .ad-study-week{display:none!important}}
+/* A deliberate, disposable comparison of two budgets for exactly the same work. */
+#myplan .sw-alt-invite{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin:13px 0 7px}
+#myplan .sw-alt-invite small,#myplan .sw-ab-unchanged{color:var(--sw-muted);font-size:13px}
+#myplan .sw-alt-open{border:0;border-bottom:1px solid currentColor;background:transparent;color:#36575b;font-size:14px;font-weight:650;padding:7px 0;cursor:pointer}
+#myplan .sw-ab{border-block:1px solid var(--sw-line);margin-top:11px;padding:8px 0;background:transparent}
+#myplan .sw-ab-summary{border:0;border-collapse:collapse;width:100%;margin:0;text-align:left;font-size:13px;font-variant-numeric:tabular-nums;color:var(--sw-ink)}
+#myplan .sw-ab-summary caption{text-align:left;font-weight:650;font-size:15px;line-height:1.35;padding:0 0 6px}
+#myplan .sw-ab-summary :is(th,td){padding:4px 5px;text-align:left;border:0;border-top:1px solid var(--sw-line);width:25%;background:transparent}
+#myplan .sw-ab-summary thead th{font-weight:550;color:var(--sw-muted);line-height:1.2}
+#myplan .sw-ab-summary tbody th{color:#48635e}
+#myplan .sw-ab-summary tr:nth-child(2) th{color:#834a32}
+#myplan .sw-ab-changes{border:0;background:transparent;margin:3px 0 0;padding:0}
+#myplan .sw-ab-changes summary{font-size:13px;font-weight:650;cursor:pointer;padding:7px 0;color:#36575b}
+#myplan .sw-ab-changes dl{display:grid;grid-template-columns: minmax(110px,1fr) 2fr;gap:5px 13px;font-size:13px;margin:6px 0}
+#myplan .sw-ab-changes dt{font-weight:650}
+#myplan .sw-ab-changes dd{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0}
+#myplan .ad-study-week .sw-ab-unchanged{margin-top:5px}
+@container(max-width:500px){
+  #myplan .sw-ab-summary{font-size:12px}
+  #myplan .sw-ab-summary :is(th,td){padding:4px 2px}
+  #myplan .sw-ab-changes dl{display:block}
+  #myplan .sw-ab-changes dd{flex-direction:column;margin:0 0 5px}
+}
+
+#myplan .sw-jumps{display:flex;align-items:center;gap:4px 13px;flex-wrap:wrap;border-bottom:1px solid #c5cbbe;
+  margin:2px 0 7px;padding:2px 0}
+#myplan .sw-jumps>span{font-size:12px;color:#52605b}
+#myplan .sw-jump{background:transparent;color:#36575b;border:0;border-radius:0;padding:4px 1px;min-height:32px;
+  font:650 13px/1.3 var(--b-sans,AtelierSans,sans-serif);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#myplan .sw-jump:focus-visible{outline:2px solid #884d35;outline-offset:1px}
+@media(max-width:500px){
+  #myplan .sw-jumps{gap:2px 12px}
+  #myplan .sw-jumps>span{display:none}
+}
+@media print{#myplan .sw-jumps{display:none!important}}
+@media(forced-colors:active){
+  /* The UA normally replaces both solid usage and hatching by the canvas
+     color. Rebuild only the plot in the reader's own system palette. */
+  #myplan .sw-capacity,#myplan .sw-key-free:before{forced-color-adjust:none;border-color:CanvasText;
+    background:repeating-linear-gradient(130deg,Canvas 0 4px,GrayText 4px 5px)}
+  #myplan .sw-used,#myplan .sw-key-used:before{forced-color-adjust:none;background:Highlight}
+  #myplan .sw-divide{forced-color-adjust:none;background:Canvas}
+  #myplan .sw-zero{forced-color-adjust:none;background:CanvasText}
+  #myplan .sw-missing,#myplan .sw-key-absent:before{forced-color-adjust:none;border-color:GrayText}
+  #myplan .sw-day-btn[aria-pressed=true],#myplan .sw-result-day[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+  #myplan .sw-day-btn:focus-visible,#myplan .sw-result-day:focus-visible{outline:2px dashed Highlight;outline-offset:1px}
+}
+
+/* A task row is a path back to a real exercise, not a calendar reservation. */
+#myplan .sw-task-open{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px 14px;padding:8px 6px;width:100%;min-height:44px;background:transparent;border:0;border-radius:4px;color:var(--sw-ink);cursor:pointer}
+#myplan .sw-task-open:hover{background:color-mix(in srgb,var(--sw-copper) 8%,transparent)}
+#myplan .sw-task-open .sw-task-label{min-width:0;display:grid;gap:2px}
+#myplan .sw-task-open .sw-task-label b{overflow-wrap:anywhere;line-height:1.28}
+#myplan .sw-task-open .sw-task-action{display:flex;align-items:center;gap:6px;flex-shrink:0;font-size:12px;font-weight:650;color:var(--sw-copper);white-space:nowrap}
+#myplan .sw-task-open .sw-task-arrow{font-size:20px;line-height:1}
+#myplan [data-week-today] .sw-stamp b{color:var(--sw-copper)}
+#myplan .pm-week-origin{display:flex;align-items:center;justify-content:space-between;gap:3px 14px;flex-wrap:wrap;padding:6px 19px;background:color-mix(in srgb,var(--sw-copper,#a05d3b) 8%,transparent);border-bottom:1px solid var(--sw-line,#d9d4ca);font-size:12px}
+#myplan .pm-week-origin > span,#myplan .pm-week-origin small{color:var(--pm-ink,#25383c)}
+#myplan .pm-week-origin small{flex:1 0 100%;font-size:11px;opacity:.85}
+#myplan .pm-week-origin button{padding:5px 0;min-height:44px;font-size:12px;font-weight:650;color:var(--sw-copper,#854c31)}
+@media(max-width:499px){
+ #myplan .sw-task-open .sw-task-action{gap:4px;font-size:11px}
+ #myplan .sw-task-open{padding:5px 2px}
+ #myplan .pm-week-origin{padding:6px 12px}
+}
+@media print{#myplan .pm-week-origin,#myplan .sw-task-action{display:none!important}}
