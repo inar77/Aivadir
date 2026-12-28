@@ -1,0 +1,624 @@
+/* Variant B — Atelier. Warm editorial workspace, actual engineering practice,
+   an illustrated domain rail and a single, generous working canvas. */
+@font-face{font-family:AtelierSans;src:url('/static/type/studio-dm/DMSans_400Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:AtelierSans;src:url('/static/type/studio-dm/DMSans_700Bold.ttf') format('truetype');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:AtelierDisplay;src:url('/static/type/studio-fraunces/Fraunces_400Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+:root{
+ --b-canvas:#f7f4ed;--b-paper:#fdfbf6;--b-ink:#293d47;--b-muted:#55666b;
+ --b-rule:#d1d4ca;--b-strong:#aab8b3;--b-copper:#a25735;--b-soft:#eee7d9;--b-blue:#dce7e7;
+ --b-navy:#304c59;--b-serif:AtelierDisplay,Georgia,serif;
+}
+body{background:var(--b-canvas)!important;color:var(--b-ink)!important;font-family:AtelierSans,"Segoe UI",Arial,sans-serif;font-size:15px}
+body>header{background:#fffcf6;color:var(--b-ink);border-bottom:1px solid var(--b-rule)}
+body>header nav .brand,body>header nav .brand:visited{color:#263d49;font-size:25px;letter-spacing:-.05em}
+body>header nav .brand svg{width:30px;height:30px}
+body>header nav button{color:#4b6067;border-bottom:2px solid transparent;font-size:13px;font-weight:650;line-height:1.2}
+body>header nav button:hover{color:var(--b-copper);background:#f4efe6}
+body>header nav button.selected{color:#2d4858;border-bottom-color:var(--b-copper)}
+body>header #help{color:#566a70}
+body>header nav #count{font-size:10px;background:#dfe6e2;border:0;color:#36535e}
+.b-nav-icon{display:inline-block;width:17px;height:17px;flex-shrink:0;vertical-align:-3px;margin-right:4px;}
+body>header nav button:focus-visible,body>header nav .brand:focus-visible{outline:2px solid var(--b-copper);outline-offset:-2px}
+nav,main{max-width:1400px;padding-inline:28px}
+#work .pagehead{margin:12px 0 7px!important}
+#work #heading{font-family:var(--b-serif);font-weight:400!important;font-size:31px!important;letter-spacing:-.025em!important;line-height:1.15;color:var(--b-ink)}
+#work #kicker{display:none!important}
+#work footer{font-size:12px;color:var(--b-muted);border-color:var(--b-rule);padding:11px 0;margin-top:12px}
+#work footer button{color:var(--b-muted)}
+#work :is(button,select,summary):focus-visible{outline-color:var(--b-copper)}
+@media(min-width:1051px){
+ body>header nav{height:60px;display:flex;align-items:center;gap:14px}
+ body>header nav .brand{margin-right:20px;gap:7px;min-width:132px}
+ body>header nav button{display:inline-flex;align-items:center;gap:2px;padding:0 6px;min-height:60px;white-space:nowrap}
+ body>header nav #help{margin-left:auto}
+}
+@media(max-width:1050px){
+ .b-nav-icon{display:none}
+ nav,main{padding-inline:20px}
+}
+@media(max-width:620px){
+ nav,main{padding-inline:13px}
+ #work #heading{font-size:27px!important}
+ body>header nav .brand{font-size:23px}
+ body>header nav button{font-size:11px}
+}
+/* Every existing workbench shares the warm paper and restrained copper. */
+.studio.taskfocus{--studio-paper:var(--b-paper);--studio-bg:var(--b-canvas);--studio-ink:var(--b-ink);--studio-muted:var(--b-muted);--studio-line:var(--b-rule);--studio-line-strong:var(--b-strong);--studio-copper:var(--b-copper);--studio-copper-soft:var(--b-soft);}
+#development-workspace{--dev-paper:var(--b-paper);--dev-bg:var(--b-canvas);--dev-ink:var(--b-ink);--dev-muted:var(--b-muted);--dev-line:var(--b-rule);--dev-line-strong:var(--b-strong);--dev-copper:var(--b-copper)}
+#lab-workspace{--lab-paper:var(--b-paper);--lab-bg:var(--b-canvas);--lab-ink:var(--b-ink);--lab-muted:var(--b-muted);--lab-line:var(--b-rule);--lab-strong:var(--b-strong);--lab-copper:var(--b-copper);--lab-copper-tint:var(--b-soft)}
+#custom-workspace{--cb-paper:var(--b-paper);--cb-ink:var(--b-ink);--cb-muted:var(--b-muted);--cb-line:var(--b-rule);--cb-orange:var(--b-copper);--cb-selected:#ede8dc;--cb-navy:var(--b-navy)}
+#work .layout,#myplan{--pm-paper:var(--b-paper);--pm-ink:var(--b-ink);--pm-muted:var(--b-muted);--pm-line:var(--b-rule);--pm-border:var(--b-strong);--pm-copper:var(--b-copper)}
+#work #assessment{--as-paper:var(--b-paper);--as-ink:var(--b-ink);--as-muted:var(--b-muted);--as-line:var(--b-rule);--as-copper:var(--b-copper)}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.question-sheet,.assessment-report) .primary{
+ background:var(--b-navy);border-color:var(--b-navy);color:#fffdf6;border-radius:4px
+}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.question-sheet,.assessment-report) .primary:hover:not(:disabled){background:#233e4a;border-color:#233e4a}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.question-sheet,.assessment-report) .secondary{background:var(--b-paper);border-color:var(--b-strong);color:var(--b-ink);border-radius:4px}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.question-sheet,.assessment-report) .secondary:hover:not(:disabled){background:#f0ede3;border-color:#869b9a}
+#work :is(.pm-sketch,.pm-plan-art,.development-image,.studio-task-art){background:#f1eee4;border:0;border-radius:3px;box-shadow:none}
+/* A shared visual rail of observed domains, not a row of marketing cards. */
+.taskfocus .studio-toolbar{display:flex;justify-content:flex-end;align-items:center;padding:2px 0 6px}
+.taskfocus .studio-tools button{border-left:0;padding:4px 9px;font-size:12px;color:var(--b-muted)}
+.taskfocus .studio-tools button:hover{color:var(--b-copper)}
+.taskfocus .studio-main{
+ display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-areas:"areas areas" "work register";
+ align-items:start;border:0;gap:14px 0
+}
+.taskfocus .studio-map-pane{
+ grid-area:areas;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;grid-template-areas:"header header header" "rail rail rail" "legend task quick";
+ background:#fffcf6;border:1px solid var(--b-rule);border-radius:5px;padding:6px 12px 4px;box-shadow:none
+}
+.taskfocus .studio-map-header{grid-area:header;display:flex;justify-content:space-between;align-items:center;border:0;padding:1px 3px 6px}
+.taskfocus .studio-map-header h2{font-size:14px;color:var(--b-ink);font-weight:700;letter-spacing:0}
+.taskfocus .studio-count{font-size:17px;color:var(--b-navy);display:flex;align-items:baseline;gap:3px}
+.taskfocus .studio-count>span{display:inline;font-size:11px;color:var(--b-muted);margin:0 0 0 4px}
+.taskfocus .studio-map{grid-area:rail;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--b-rule);border-bottom:1px solid var(--b-rule)}
+.taskfocus .studio-node{display:grid;grid-template-columns:minmax(0,1fr) 23px;border:0;border-right:1px solid var(--b-rule);border-bottom:2px solid transparent}
+.taskfocus .studio-node:last-child{border-right:0}
+.taskfocus .studio-node.selected{background:#f0e9dd;border-bottom-color:var(--b-copper);box-shadow:none}
+.taskfocus .studio-node-select{
+ min-height:69px;display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-areas:"image label" "image marks";
+ gap:2px 7px;align-items:center;padding:7px 3px 7px 4px;text-align:left;border:0
+}
+.taskfocus .b-area-art{grid-area:image;display:grid;place-items:center;min-width:0}
+.taskfocus .b-area-art svg{width:100%;height:auto;max-height:47px;filter:none}
+.taskfocus .studio-node-label{grid-area:label;align-self:end}
+.taskfocus .studio-node-label b{font-size:12.5px;line-height:1.18}
+.taskfocus .studio-node-count{grid-area:marks;align-self:start;gap:4px;display:flex;flex-wrap:wrap}
+.taskfocus .studio-node-count small{font-size:10.5px;white-space:normal;line-height:1.18}
+.taskfocus .studio-marks{gap:2px}
+.taskfocus .studio-marks i{width:14px;height:13px;border-radius:1px;background:#f7f6ef}
+.taskfocus .studio-open-practice.atlas-row{border:0;min-height:34px;padding:0;color:#54707a}
+.taskfocus .studio-map-footer{grid-area:legend;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:5px 5px 4px;border:0}
+.taskfocus #studio-evidence-status{font-size:10.5px;margin:0}
+.taskfocus .studio-legend{gap:4px 7px}
+.taskfocus .studio-legend-item{font-size:10.5px}
+.taskfocus .studio-evidence{grid-area:task;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:4px 5px}
+.taskfocus .studio-evidence h3{display:none}
+.taskfocus .studio-practice-description{font-size:11px;line-height:1.25;color:var(--b-muted);margin:0;max-width:200px}
+.taskfocus .studio-start{margin:0;width:auto;min-width:133px;min-height:32px;font-size:12px;white-space:normal;display:inline-flex;gap:6px;align-items:center;line-height:1.2}
+.taskfocus .studio-quick{grid-area:quick;margin:0 0 0 3px;align-self:center;line-height:1.25;font-size:11px;max-width:140px;padding:3px}
+.taskfocus .studio-inspector{grid-area:work;min-width:0;background:#fffcf6;border:1px solid var(--b-rule);border-radius:5px 0 0 5px;padding:15px 20px 11px;}
+.taskfocus .studio-task-breadcrumb{font-size:12px;line-height:1.3}
+.taskfocus .studio-task-breadcrumb strong{color:var(--b-copper)}
+.taskfocus .studio-task-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,52%);gap:18px;align-items:center;margin-top:8px}
+.taskfocus .studio-task-heading h2{font-family:var(--b-serif);font-weight:400;font-size:clamp(29px,2.4vw,36px);line-height:1.12;letter-spacing:-.025em;color:var(--b-ink);margin:6px 0 9px}
+.taskfocus .studio-task-status{font-size:12px;color:#865039;font-weight:650;line-height:1.35}
+.taskfocus .studio-task-meta,.taskfocus .studio-chain-basis{font-size:12.5px;line-height:1.35;color:var(--b-muted)}
+.taskfocus .studio-task-art{margin:0;position:relative;background:#f1eee4;min-height:0;height:166px;display:grid;place-items:center;padding:3px 7px 12px;border:0;overflow:hidden}
+.taskfocus .studio-task-art .editorial-task-plate{width:100%;height:100%;max-height:164px;filter:none}
+.taskfocus .studio-task-art figcaption,#development-workspace .development-image figcaption{position:absolute;right:9px;bottom:4px;color:#5e7477;font-size:10px;line-height:1.1}
+.taskfocus .studio-other-task{margin:5px 0;font-size:12px}
+.taskfocus .studio-path{margin-top:7px;border-top:1px solid var(--b-rule)}
+.taskfocus .studio-path-head{padding:9px 0 3px}
+.taskfocus .studio-path-head h3{font-size:16px;font-weight:700;letter-spacing:0;color:var(--b-ink)}
+.taskfocus .studio-stage-rail{display:grid;gap:8px;border-color:var(--b-rule)}
+.taskfocus .studio-stage-rail .studio-path-step:after{top:45px;border-color:#b9c3ba;right:-14px}
+.taskfocus .studio-stage-tab{padding:3px 7px 7px;gap:2px;border-bottom-width:2px}
+.taskfocus .studio-stage-tab[aria-selected=true]{background:#f2ecdf;color:#90502f;border-bottom-color:var(--b-copper)}
+.taskfocus .studio-stage-tab:hover{background:#f5f0e4}
+.taskfocus .studio-stage-art{min-height:82px;padding:1px 4px}
+.taskfocus .studio-stage-art .development-step-scene{width:min(100%,174px);max-height:85px}
+.taskfocus .studio-stage-label{min-height:31px;padding:0 6px;font-size:13px}
+.taskfocus .studio-stage-label b{font-size:13px;line-height:1.2;letter-spacing:-.01em}
+.taskfocus .studio-stage-panel{padding:11px 0 10px;min-height:91px}
+.taskfocus .studio-stage-panel .studio-path-action,.taskfocus .studio-stage-panel .studio-path-success{font-size:14.5px;line-height:1.38;color:var(--b-ink)}
+.taskfocus .studio-stage-panel h4{font-size:12px;color:var(--b-muted)}
+.taskfocus .studio-stage-criterion{border-color:var(--b-rule)}
+.taskfocus .studio-stage-criterion h4{color:#3b6253}
+.taskfocus .studio-stage-nav{padding:7px 0 2px}
+.taskfocus .studio-stage-nav .secondary{min-height:32px;padding:5px 10px}
+.taskfocus .studio-all-stages{padding:2px 0!important}
+.taskfocus .studio-stage-note{font-size:11px;margin:2px 0}
+.taskfocus .studio-actions{padding-top:8px;margin-top:6px}
+.taskfocus .studio-actions .primary{padding:8px 13px;min-height:37px;font-size:13px}
+.taskfocus .studio-register{grid-area:register;display:block;padding:10px 12px 12px;align-self:stretch;background:#efeade;border:1px solid #d5d3c7;border-left:0;border-radius:0 5px 5px 0}
+.taskfocus .studio-register-cell{padding:9px 3px 11px;border-color:#d4d1c5}
+.taskfocus .studio-register-head h3{font-size:13px;line-height:1.3;font-weight:700}
+.taskfocus .studio-register-cell .workspace-live h4{font-size:14px;line-height:1.3;font-weight:700}
+.taskfocus .studio-register-cell .workspace-link{font-size:12px}
+.taskfocus .studio-register-cell>p{font-size:12px;line-height:1.45}
+.taskfocus .studio-bottom{font-size:11.5px;margin:8px 0 0}
+/* Same visual language on Directions, with spacious task and phase illustrations. */
+#development-workspace .dev-desk{grid-template-columns:minmax(0,350px) minmax(0,1fr)}
+#development-workspace .dev-desk-empty{grid-template-columns:1fr}
+#development-workspace #development-detail{background:var(--b-paper);padding:16px 21px 12px}
+#development-workspace .development-focus{grid-template-columns:minmax(0,1fr) minmax(0,48%);gap:7px 18px}
+#development-workspace .development-focus h2{font-family:var(--b-serif);font-size:33px;line-height:1.13;font-weight:400;letter-spacing:-.02em}
+#development-workspace .development-image{height:166px;min-height:0;max-height:none;background:#f1eee4;border:0;padding:3px 7px 13px;position:relative}
+#development-workspace .development-image .editorial-task-plate{width:100%;height:100%;max-height:164px;filter:none}
+#development-workspace .development-focus .development-evidence{padding:7px 0}
+#development-workspace .dev-stage-tab[aria-selected=true]{background:#f2ecdf;border-bottom-color:var(--b-copper);color:#90502f}
+#development-workspace .dev-stage-tab:hover{background:#f6f0e4}
+#development-workspace .dev-stage-art{min-height:82px;padding:1px 4px}
+#development-workspace .dev-stage-art .development-step-scene{width:min(100%,174px);max-height:86px}
+#development-workspace .dev-stage-panel{padding-top:10px;min-height:93px}
+#development-workspace .development-stage-action,#development-workspace .development-stage-success{font-size:14.5px;line-height:1.38;color:var(--b-ink)}
+#development-workspace .dev-stage-nav{padding-top:7px}
+#development-workspace .dev-stage-nav .secondary{min-height:32px}
+#development-workspace .dev-task-actions{padding-top:8px;margin-top:5px}
+#development-workspace .dev-task-actions .primary{padding:9px 13px}
+#development-workspace .development-map{background:#fffcf6;border-color:var(--b-rule);color:var(--b-ink)}
+/* Laboratory: illustrated station rail; real source charts remain untouched. */
+#lab-workspace .practice-side{background:#fffcf6;border-color:var(--b-rule);border-radius:4px 4px 0 0}
+#lab-workspace .practice-main{background:var(--b-paper);border-color:var(--b-rule)}
+#lab-workspace .practice-item{display:grid;grid-template-columns:15px 44px minmax(0,1fr);gap:5px;align-items:center;min-height:75px;padding:6px 7px 4px}
+#lab-workspace .practice-item.selected{background:#f0e9dd;border-bottom-color:var(--b-copper)}
+#lab-workspace .practice-item-index{align-self:start;padding-top:5px}
+#lab-workspace .b-station-art{display:grid;place-items:center;height:45px;}
+#lab-workspace .b-station-art svg{width:100%;height:auto;max-height:44px;filter:none}
+#lab-workspace .practice-item-copy b{font-size:13px;line-height:1.23}
+#lab-workspace .practice-item-copy small{font-size:10.5px}
+#lab-workspace .practice-toolbar{padding:5px 18px 5px}
+#lab-workspace .b-lab-heading{display:flex;gap:13px;align-items:center;min-width:0}
+#lab-workspace .b-lab-selected-art{width:104px;height:74px;display:grid;place-items:center;flex-shrink:0}
+#lab-workspace .b-lab-selected-art svg{width:100%;height:auto;max-height:74px;filter:none}
+#lab-workspace .practice-toolbar h2{font-family:var(--b-serif);font-size:28px;line-height:1.15;font-weight:400;color:var(--b-ink)}
+#lab-workspace .practice-context p{font-size:15px;line-height:1.43}
+#lab-workspace .practice-data{background:var(--b-paper);border-color:var(--b-rule)}
+#lab-workspace .practice-data-caption,#lab-workspace .lab-facts{background:#f0eee3}
+#lab-workspace .lab-bench{grid-template-columns:minmax(0,1.26fr) minmax(0,1fr)}
+#lab-workspace .lab-observations,#lab-workspace .lab-decision{padding:14px 18px 15px}
+#lab-workspace .practice-option:has(input:checked){background:#f3e8d8;box-shadow:inset 3px 0 0 var(--b-copper)}
+#lab-workspace .practice-actions .primary{min-height:40px}
+#lab-workspace .source-track{background-color:#f6f3eb}
+#lab-workspace .source-bar.series-0,#lab-workspace .series-0{background:#577787}
+#lab-workspace .source-bar.series-1,#lab-workspace .series-1{background:#b36847}
+#lab-workspace .source-bar.series-2,#lab-workspace .series-2{background:#a1b5b6}
+/* Built-in map, plan and own task screens share fonts, paper and worklist rhythm. */
+#work .layout .pm-copy h2,#myplan .pm-task-inspector h2,#custom-workspace #custom-inspector-title{font-family:var(--b-serif);font-size:28px;font-weight:400;line-height:1.16;letter-spacing:-.02em}
+#work .layout .pm-map-row.is-selected,#myplan .pm-task-row.is-selected,#custom-workspace .custom-task[data-selected=true]{background:#efe8d9;color:var(--b-ink)}
+#custom-workspace .custom-column-head{background:#efebe0}
+#custom-workspace .custom-inspector{background:var(--b-paper)}
+#custom-workspace .cwi-skill-art svg{filter:none}
+#work :is(.assessment-question-head h2,#assessment .assessment-report h2){font-family:var(--b-serif);font-weight:400;letter-spacing:-.02em;color:var(--b-ink)}
+#work .assessment-option:has(input:checked){background:#f0e7d8}
+@media(max-width:1200px) and (min-width:851px){
+ .taskfocus .studio-main{grid-template-columns:minmax(0,1fr) 205px}
+ .taskfocus .studio-node-select{grid-template-columns:35px minmax(0,1fr);gap:2px 4px}
+ .taskfocus .b-area-art svg{max-height:40px}
+ .taskfocus .studio-node-label b{font-size:12px}
+ .taskfocus .studio-map-pane{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+ .taskfocus .studio-practice-description{display:none}
+ .taskfocus .studio-task-heading{gap:12px}
+}
+@media(max-width:850px){
+ .taskfocus .studio-main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"areas" "work" "register";gap:9px}
+ .taskfocus .studio-map-pane{display:block;padding:8px}
+ .taskfocus .studio-map{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .taskfocus .studio-node{border-bottom:1px solid var(--b-rule);border-right:1px solid var(--b-rule)}
+ .taskfocus .studio-node:nth-child(even){border-right:0}
+ .taskfocus .studio-node.selected{border-bottom:2px solid var(--b-copper)}
+ .taskfocus .studio-node-select{grid-template-columns:45px minmax(0,1fr);min-height:63px}
+ .taskfocus .studio-map-footer{padding:6px 2px;gap:5px}
+ .taskfocus .studio-evidence{padding:4px 2px;justify-content:space-between}
+ .taskfocus .studio-practice-description{display:block;max-width:300px}
+ .taskfocus .studio-quick{font-size:11px;max-width:none;padding:3px}
+ .taskfocus .studio-inspector{border-radius:5px;padding:12px 14px}
+ .taskfocus .studio-task-heading{grid-template-columns:minmax(0,1fr) minmax(0,43%);gap:8px}
+ .taskfocus .studio-task-heading h2{font-size:28px}
+ .taskfocus .studio-task-art{height:145px}
+ .taskfocus .studio-task-art .editorial-task-plate{max-height:137px}
+ .taskfocus .studio-register{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-left:1px solid var(--b-rule);border-radius:4px;padding:6px 8px}
+ .taskfocus .studio-register-cell{padding:8px;border-bottom:0;border-right:1px solid var(--b-rule)}
+ .taskfocus .studio-register-cell:last-child{border-right:0}
+ #development-workspace .dev-desk{grid-template-columns:1fr}
+ #development-workspace .development-focus{grid-template-columns:minmax(0,1fr) minmax(0,43%)}
+ #development-workspace .development-focus h2{font-size:27px}
+ #development-workspace .development-image{height:140px}
+ #development-workspace .development-image .editorial-task-plate{max-height:135px}
+ #lab-workspace .lab-bench{grid-template-columns:1fr}
+ #lab-workspace .practice-toolbar{padding:9px 13px}
+}
+@media(max-width:580px){
+ .taskfocus .studio-toolbar{justify-content:flex-start;padding:2px 0 5px}
+ .taskfocus .studio-tools button{font-size:11px;min-height:32px;padding:5px}
+ .taskfocus .studio-map{grid-template-columns:1fr}
+ .taskfocus .studio-node{border-right:0;border-bottom:1px solid var(--b-rule)}
+ .taskfocus .studio-node-select{min-height:54px;padding:3px 5px;grid-template-columns:47px minmax(0,1fr)}
+ .taskfocus .studio-node-label b{font-size:13px}
+ .taskfocus .studio-map-footer{font-size:10px}
+ .taskfocus .studio-task-heading{grid-template-columns:1fr}
+ .taskfocus .studio-task-heading h2{font-size:29px}
+ .taskfocus .studio-task-art{height:155px}
+ .taskfocus .studio-task-art .editorial-task-plate{max-height:146px}
+ .taskfocus .studio-stage-art{min-height:54px}
+ .taskfocus .studio-stage-art .development-step-scene{max-height:60px}
+ .taskfocus .studio-stage-label b{font-size:12px}
+ .taskfocus .studio-stage-label{padding:0 2px;min-height:43px}
+ .taskfocus .studio-stage-tab{padding:3px 3px 6px}
+ .taskfocus .studio-stage-panel{grid-template-columns:1fr;gap:9px}
+ .taskfocus .studio-stage-nav .secondary{min-height:40px}
+ .taskfocus .studio-register{display:block;padding:7px 9px}
+ .taskfocus .studio-register-cell{border-right:0;border-bottom:1px solid var(--b-rule)}
+ .taskfocus .studio-register-cell:last-child{border-bottom:0}
+ #development-workspace #development-detail{padding:12px}
+ #development-workspace .development-focus{grid-template-columns:1fr}
+ #development-workspace .development-focus h2{font-size:27px}
+ #development-workspace .development-image{height:150px}
+ #development-workspace .dev-stage-art{min-height:54px}
+ #development-workspace .dev-stage-art .development-step-scene{max-height:60px}
+ #development-workspace .dev-stage-panel{grid-template-columns:1fr}
+ #lab-workspace .b-lab-selected-art{height:60px;width:75px}
+ #lab-workspace .b-lab-selected-art svg{max-height:60px}
+ #lab-workspace .b-lab-heading{gap:8px}
+ #lab-workspace .practice-toolbar h2{font-size:24px;line-height:1.15}
+ #lab-workspace .lab-observations,#lab-workspace .lab-decision{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* Final visual pass: place the action on the step toolbar rather than under
+   the optional full transcript. It remains hidden until the verified path. */
+.taskfocus .studio-stage-nav,#development-workspace .dev-stage-nav{
+ display:grid;grid-template-columns:auto auto auto minmax(0,1fr);justify-content:start;align-items:center;gap:8px;
+}
+.taskfocus .studio-stage-nav #studio-stage-position,#development-workspace .dev-stage-nav #development-stage-position{padding:0 6px}
+.taskfocus .studio-stage-nav #studio-actions,#development-workspace .dev-stage-nav .dev-task-actions{
+ display:flex;justify-content:flex-end;align-items:center;min-width:0;margin:0;padding:0;border:0;
+}
+.taskfocus .studio-stage-nav #studio-actions .primary,#development-workspace .dev-stage-nav .dev-task-actions .primary{
+ min-height:36px;padding:8px 12px;font-size:13px;
+}
+#lab-workspace #practice-check:disabled{background:#d7dfdc;border-color:#bbc9c5;color:#516970;opacity:1;cursor:default}
+@media(min-width:1051px){
+ .taskfocus .studio-toolbar{margin-top:-34px;min-height:32px;padding:1px 0 7px}
+ .taskfocus .studio-map-pane{padding-top:4px;padding-bottom:3px}
+ .taskfocus .studio-node-select{min-height:66px}
+ .taskfocus .studio-main{gap:10px 0}
+ .taskfocus .studio-task-heading{grid-template-columns:minmax(0,1fr) minmax(0,47%)}
+ .taskfocus .studio-task-art{height:178px}
+ .taskfocus .studio-task-art .editorial-task-plate{max-height:176px}
+}
+@media(max-width:850px){
+ .taskfocus .studio-stage-nav,#development-workspace .dev-stage-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .taskfocus .studio-stage-nav #studio-stage-position,#development-workspace .dev-stage-nav #development-stage-position{text-align:center}
+ .taskfocus .studio-stage-nav #studio-actions,#development-workspace .dev-stage-nav .dev-task-actions{grid-column:1/-1;margin:4px 0 0}
+ .taskfocus .studio-stage-nav #studio-actions .primary,#development-workspace .dev-stage-nav .dev-task-actions .primary{width:100%;min-height:41px}
+}
+
+/* B2 — quieter reading surfaces and confident editorial hierarchy.
+   Ink, parchment and a single action accent. The original navy technical
+   illustration palette is retained for diagrams and evidence, not chrome. */
+:root{
+ --b-canvas:#f4f1eb;--b-paper:#fffdf9;--b-ink:#322f2b;--b-muted:#666057;
+ --b-rule:#ded8ce;--b-strong:#a59a8b;--b-copper:#a14d37;--b-soft:#f5e8df;
+ --b-navy:#413b35;--b-surface:#eee9df;--b-hover:#f1ece4;--b-action-hover:#86402e;
+ --b-selection:#f6e8df;--b-field:#fffefa;--b-field-border:#a3988a;
+ --b-active-ink:#8b412e;
+ --ink:var(--b-ink);--soft:var(--b-muted);--line:var(--b-rule);--paper:var(--b-canvas);--orange:var(--b-copper);
+}
+body>header{background:#fbf9f4;border-bottom-color:var(--b-rule)}
+body>header nav .brand,body>header nav .brand:visited{color:#35332d;letter-spacing:-.055em;font-size:25px}
+body>header nav button{color:var(--b-muted);font-weight:600;border:1px solid transparent;border-radius:7px;line-height:1.25}
+body>header nav button.selected{color:var(--b-ink);background:#eee9df;border-color:#e4ddd0;box-shadow:none}
+body>header nav button:hover:not(.selected){color:var(--b-ink);background:var(--b-hover)}
+body>header #help{color:var(--b-muted)}
+body>header nav #count{color:#5d5147;background:#e4ddd1}
+body>header nav .b-nav-icon{stroke-width:1.5;margin-right:5px}
+#work #heading{font-size:33px!important;letter-spacing:-.035em!important;line-height:1.15}
+#work footer{color:var(--b-muted);border-color:var(--b-rule)}
+#work :is(button,input,textarea,select,summary):focus-visible,body>header nav button:focus-visible{
+ outline-color:var(--b-copper);outline-width:2px;outline-offset:2px
+}
+#work :is(.workspace-link,.text-btn,.link,.studio-tools button){color:#635b50;text-decoration-color:#c1b2a1;text-underline-offset:3px}
+#work :is(.workspace-link,.text-btn,.link,.studio-tools button):hover{color:var(--b-active-ink);text-decoration-color:var(--b-copper)}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.question-sheet,.assessment-report) .primary,
+#assessment .assessment-segment .primary,#custom-dialog .custom-dialog-actions .primary{
+ background:var(--b-copper);border-color:var(--b-copper);color:#fffefa;border-radius:7px;font-weight:650
+}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.question-sheet,.assessment-report) .primary:hover:not(:disabled),
+#assessment .assessment-segment .primary:hover:not(:disabled),#custom-dialog .custom-dialog-actions .primary:hover{
+ background:var(--b-action-hover);border-color:var(--b-action-hover);color:#fffefa
+}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.question-sheet,.assessment-report) .secondary,
+#assessment .assessment-segment .secondary,#custom-dialog .custom-dialog-actions .secondary,
+#development-workspace #development-filter-toggle,#custom-workspace .cwi-options>summary,
+#lab-workspace .practice-variants :is(.variant-nav,select){
+ background:var(--b-paper);border-color:#c8bfb2;color:var(--b-ink);border-radius:7px;font-weight:600
+}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.question-sheet,.assessment-report) .secondary:hover:not(:disabled),
+#assessment .assessment-segment .secondary:hover:not(:disabled),#development-workspace #development-filter-toggle:hover,
+#custom-dialog .custom-dialog-actions .secondary:hover{
+ background:var(--b-hover);border-color:var(--b-strong)
+}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.assessment-segment) .primary:disabled,
+#lab-workspace #practice-check:disabled,#assessment .assessment-segment .primary:disabled{
+ background:#e9e3da;border-color:#ded6c9;color:#6a6258;cursor:not-allowed;opacity:1
+}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.assessment-segment) .secondary:disabled,
+#lab-workspace .practice-variants .variant-nav:disabled{
+ background:transparent;border-color:#ddd6ca;color:#837a6e;opacity:1;cursor:not-allowed
+}
+#work #myplan .pm-plan-detail button[aria-pressed=true]{background:#356352;border-color:#356352;color:#fffefa}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.assessment-segment) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=file])){
+ background:var(--b-field);border-color:var(--b-field-border);color:var(--b-ink);border-radius:7px
+}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.assessment-segment) input{accent-color:var(--b-copper)}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.assessment-segment) .chips button,
+#custom-dialog .chips button{
+ background:var(--b-paper);border-color:#c8bfb2;color:var(--b-ink);border-radius:7px
+}
+#work :is(.taskfocus,#development-workspace,#lab-workspace,#myplan,#custom-workspace,.layout,.assessment-segment) .chips button[aria-pressed=true],
+#custom-dialog .chips button[aria-pressed=true]{
+ background:var(--b-selection);border-color:var(--b-copper);color:var(--b-active-ink)
+}
+@media(min-width:1051px){
+ body>header nav{gap:8px;height:60px}
+ body>header nav button{min-height:36px;height:auto;padding:8px 10px}
+ body>header nav .brand{margin-right:22px}
+}
+@media(max-width:1050px){
+ body>header nav button{border-radius:6px;border-bottom-width:1px}
+ body>header nav button.selected{border-bottom-color:#d8cab9}
+}
+@media(max-width:620px){
+ #work #heading{font-size:28px!important}
+}
+
+/* Studio: a relaxed horizontal index and one paper workbench.
+   Only the chosen stage has a quiet colored background. */
+.taskfocus .studio-map-pane,.taskfocus .studio-inspector{background:var(--b-paper);border-color:var(--b-rule);box-shadow:0 1px 2px #30201009}
+.taskfocus .studio-map-pane{border-radius:9px;padding-inline:12px}
+.taskfocus .studio-map-header h2{font-size:15px;letter-spacing:-.015em}
+.taskfocus .studio-map{border-top:0;border-bottom:1px solid var(--b-rule);gap:4px;padding-block:0 3px}
+.taskfocus .studio-node{border-right:0;border-radius:6px;min-width:0}
+.taskfocus .studio-node:hover{background:#f5f0e9}
+.taskfocus .studio-node.selected{background:var(--b-selection);border-bottom-color:var(--b-copper);box-shadow:none}
+.taskfocus .studio-node-label b{color:var(--b-ink);font-weight:650}
+.taskfocus .studio-node.selected b{color:var(--b-active-ink)}
+.taskfocus .studio-open-practice.atlas-row{border-radius:4px;color:#775f51}
+.taskfocus .studio-open-practice.atlas-row:hover{background:#ede2d7;color:var(--b-active-ink)}
+.taskfocus .studio-count{color:var(--b-ink)}
+.taskfocus .studio-inspector{border-radius:9px 0 0 9px;padding:15px 20px 11px}
+.taskfocus .studio-task-heading h2{font-size:clamp(29px,2.4vw,36px);letter-spacing:-.035em;margin-top:5px}
+.taskfocus .studio-task-meta,.taskfocus .studio-chain-basis{font-weight:500;line-height:1.4;color:var(--b-muted)}
+.taskfocus .studio-task-status{color:var(--b-active-ink)}
+.taskfocus .studio-task-art,#development-workspace .development-image,#work :is(.pm-sketch,.pm-plan-art){
+ background:#f6f1e8;border-radius:8px
+}
+.taskfocus .studio-task-art figcaption,#development-workspace .development-image figcaption{color:#776c5f}
+.taskfocus .studio-register{background:#efebe3;border-color:var(--b-rule);border-radius:0 9px 9px 0}
+.taskfocus .studio-register-cell{border-color:#ddd6c9;line-height:1.4;padding-bottom:13px}
+.taskfocus .studio-register-head h3{font-size:13px;font-weight:650;color:var(--b-muted)}
+.taskfocus .studio-register-cell .workspace-live h4{font-size:14px;line-height:1.32;color:var(--b-ink)}
+.taskfocus .studio-register-cell .workspace-plan-progress progress{accent-color:#756d58}
+.taskfocus .studio-path-head h3,#development-workspace .dev-path-head h3{font-size:17px;font-weight:650;letter-spacing:-.02em}
+.taskfocus .studio-stage-rail{gap:8px;border-color:var(--b-rule);padding:0 0 2px}
+.taskfocus .studio-stage-tab,#development-workspace .dev-stage-tab{border-radius:8px;padding-inline:8px;border-bottom-width:2px}
+.taskfocus .studio-stage-tab[aria-selected=true],#development-workspace .dev-stage-tab[aria-selected=true]{
+ color:var(--b-active-ink);background:var(--b-selection);border-bottom-color:var(--b-copper)
+}
+.taskfocus .studio-stage-tab:hover:not([aria-selected=true]),#development-workspace .dev-stage-tab:hover:not([aria-selected=true]){
+ background:#f6f1e9
+}
+.taskfocus .studio-stage-label b,#development-workspace .dev-stage-label b{font-weight:650;font-size:13px}
+.taskfocus .studio-stage-rail .studio-path-step:after{border-color:#d0c3b4}
+#development-workspace .dev-stage-rail .development-step:not(:last-child):after{background:#d0c3b4}
+.taskfocus .studio-stage-panel,#development-workspace .dev-stage-panel{border-color:var(--b-rule)}
+.taskfocus .studio-stage-panel .studio-path-action,.taskfocus .studio-stage-panel .studio-path-success,
+#development-workspace .development-stage-action,#development-workspace .development-stage-success{
+ line-height:1.43;color:var(--b-ink)
+}
+.taskfocus .studio-stage-panel h4,#development-workspace .dev-stage-panel h4{color:var(--b-muted);font-size:12px}
+.taskfocus .studio-stage-criterion h4,#development-workspace .dev-stage-criterion h4{color:#41644f}
+@media(max-width:850px){
+ .taskfocus .studio-inspector,.taskfocus .studio-register{border:1px solid var(--b-rule);border-radius:9px}
+}
+@media(max-width:580px){
+ .taskfocus .studio-inspector{padding-inline:13px}
+ .taskfocus .studio-map{gap:1px}
+ .taskfocus .studio-node{border-bottom:1px solid transparent}
+ .taskfocus .studio-node.selected{border-bottom:2px solid var(--b-copper)}
+ .taskfocus .studio-stage-tab,#development-workspace .dev-stage-tab{padding-inline:3px}
+ .taskfocus .studio-stage-label b,#development-workspace .dev-stage-label b{font-size:12px}
+}
+
+/* Direction and task maps preserve their actual routes but remove steel
+   framing. One selected work item leads into one inspector. */
+#development-workspace .development-filter-head,#development-workspace .development-basis,#development-workspace .dev-desk{
+ border-color:var(--b-rule)
+}
+#development-workspace .development-coverage-track{background:#e5dfd4}
+#development-workspace .development-coverage-track i{background:#8c7967}
+#development-workspace .dev-desk{gap:12px;padding-top:10px;border-bottom:0}
+#development-workspace #development-detail{
+ border:1px solid var(--b-rule);border-radius:9px;box-shadow:0 1px 2px #30201009
+}
+#development-workspace .development-map{
+ --dm-ink:var(--b-ink);--dm-muted:var(--b-muted);--dm-line:var(--b-rule);--dm-copper:var(--b-copper);
+ --dm-paper:var(--b-canvas);background:transparent;padding-inline:0 4px
+}
+#development-workspace .development-map .dm-route{border-bottom-color:#ddd7cb;padding-inline:8px 6px}
+#development-workspace .development-map .dm-route--active{background:var(--b-selection);border-radius:6px;box-shadow:inset 2px 0 0 var(--b-copper)}
+#development-workspace .development-map .dm-node{border-radius:5px}
+#development-workspace .development-map .dm-node:hover,#development-workspace .development-map .dm-add:hover{background:var(--b-hover);color:var(--b-active-ink)}
+#development-workspace .development-map .dm-node-arrow,#development-workspace .development-map .dm-add{color:var(--b-muted)}
+#development-workspace .development-focus h2{letter-spacing:-.035em;font-weight:400}
+#development-workspace .focus-evidence details summary,#development-workspace .dev-method summary{color:var(--b-muted)}
+#development-workspace .development-basis-copy{border-color:var(--b-rule)}
+#development-workspace .development-path{border-color:var(--b-rule)}
+#development-workspace .dev-stage-criterion{border-color:var(--b-rule)}
+
+/* Practical exercise: rounded working surface, restrained context block,
+   and answer choices that read as three options, not a settings grid. */
+#lab-workspace .practice-layout{border:1px solid var(--b-rule);border-radius:9px;box-shadow:0 1px 2px #30201009}
+#lab-workspace .practice-side{background:#fbf8f2;border-bottom-color:var(--b-rule)}
+#lab-workspace .practice-list{gap:4px;padding:0 6px 6px}
+#lab-workspace .practice-item{border-right:0;border-radius:6px;border-bottom-width:2px}
+#lab-workspace .practice-item.selected{background:var(--b-selection);color:var(--b-active-ink);border-bottom-color:var(--b-copper)}
+#lab-workspace .practice-item:hover:not(.selected){background:var(--b-hover)}
+#lab-workspace .practice-item-copy b{font-weight:650}
+#lab-workspace .practice-toolbar .eyebrow{font-family:inherit;text-transform:none;font-weight:600;letter-spacing:0;font-size:12px}
+#lab-workspace .data-mode{border-color:#c8bfb2;border-radius:6px;overflow:hidden}
+#lab-workspace .data-mode button+button{border-color:#c8bfb2}
+#lab-workspace .data-mode button[aria-pressed=true]{background:#e9e2d7;color:#3b342d;font-weight:700}
+#lab-workspace .practice-data,#lab-workspace .lab-facts{background:var(--b-paper);border-color:var(--b-rule);border-radius:7px}
+#lab-workspace .lab-facts,#lab-workspace .practice-data-caption,#lab-workspace .practice-data table th{background:#f4efe6}
+#lab-workspace .source-track{background-color:#f5f1e8}
+#lab-workspace .practice-toolbar h2{font-size:29px;letter-spacing:-.035em}
+#lab-workspace .practice-data-caption h3{font-size:15px}
+#lab-workspace .practice-option{border-radius:6px;border-top:0;border-bottom:0!important;min-height:49px;padding:12px 10px}
+#lab-workspace #practice-choices{gap:2px}
+#lab-workspace .practice-option:not(.solved):has(input:checked){background:var(--b-selection);box-shadow:inset 0 0 0 1px var(--b-copper)}
+#lab-workspace .practice-option:not(.solved):not(:has(input:checked)):not(:has(input:disabled)):hover{background:var(--b-hover)}
+#lab-workspace .practice-option.solved{background:#e8f0e9;box-shadow:inset 0 0 0 1px #598375}
+#lab-workspace #practice-choices legend{font-weight:650;line-height:1.4}
+#lab-workspace .practice-result{border-radius:7px}
+@media(max-width:580px){#lab-workspace .practice-toolbar h2{font-size:24px}}
+
+/* Shared list/detail rhythm for plans and self-authored tasks. */
+#work:has(.layout:not([hidden])) .layout{
+ --pm-paper:var(--b-paper);--pm-ink:var(--b-ink);--pm-muted:var(--b-muted);--pm-line:var(--b-rule);--pm-border:var(--b-rule);--pm-copper:var(--b-copper)
+}
+#work .layout:not([hidden]),#myplan .pm-plan-top,#myplan #history-section{border-color:var(--b-rule)}
+#work .layout .pm-rail-heading h2,#work .layout .pm-filter-head h2,#myplan .pm-rail-heading h2{color:var(--b-ink)}
+#work .layout .pm-copy h2{color:var(--b-ink)}
+#work .layout .pm-inspector,#myplan .pm-plan-detail{background:var(--b-paper);border:1px solid var(--b-rule);border-radius:9px;overflow:visible;box-shadow:0 1px 2px #30201009}
+#work .layout .pm-map-row,#myplan .pm-task-row,#custom-workspace .custom-task{border-color:var(--b-rule)}
+#work .layout .pm-map-row:hover,#myplan .pm-task-row:hover{background:var(--b-hover)}
+#work .layout .pm-map-row.is-selected,#myplan .pm-task-row.is-selected,#custom-workspace .custom-task[data-selected=true]{
+ background:var(--b-selection);color:var(--b-ink);border-radius:5px;box-shadow:inset 2px 0 0 var(--b-copper)
+}
+#work .layout #profile,#work .layout .pm-list-pane,#myplan .pm-plan-list{border-color:var(--b-rule)}
+#myplan .pm-plan-detail h3{font-family:var(--b-serif);font-size:27px;font-weight:400;letter-spacing:-.025em}
+#myplan .pm-plan-checkpoint{border-bottom-color:var(--b-rule)}
+#myplan .pm-plan-checkpoint b,#myplan .pm-plan-status small,#myplan #history-section :is(p,li,small),#myplan .custom-plan-note{color:var(--b-muted)}
+#myplan #history-section .pm-history-row summary,#myplan .pm-history-detail li span:first-child{color:var(--b-ink)}
+#myplan #history-section .pm-history-row[open] summary{background:var(--b-hover)}
+#myplan .pm-history-detail{background:var(--b-paper)}
+#myplan .pm-history-correct,.pm-history-head span{color:var(--b-muted)}
+#work .layout .pm-map-row i,#myplan .pm-task-row i{color:var(--b-muted)}
+#myplan #pm-done-progress{accent-color:#8c7967}
+.taskfocus .workspace-plan-progress progress::-webkit-progress-bar,#myplan #pm-done-progress::-webkit-progress-bar{background:#e2dbcf}
+.taskfocus .workspace-plan-progress progress::-webkit-progress-value,#myplan #pm-done-progress::-webkit-progress-value{background:#8c7967}
+.taskfocus .workspace-plan-progress progress::-moz-progress-bar,#myplan #pm-done-progress::-moz-progress-bar{background:#8c7967}
+#custom-workspace .custom-column-head{background:#f0ebe2;border-color:var(--b-rule);color:var(--b-muted)}
+#custom-workspace .custom-workbench{border-color:var(--b-rule);gap:12px;background:transparent}
+#custom-workspace .custom-inspector{border:1px solid var(--b-rule);border-radius:9px;padding:15px 17px;background:var(--b-paper);box-shadow:0 1px 2px #30201009}
+#custom-workspace .custom-inspector .cwi-head{border-color:var(--b-rule)}
+#custom-workspace .cwi-step-mark{border-color:#c8baaa;background:var(--b-paper);border-radius:6px}
+#custom-workspace .custom-row-operations>summary{border-radius:6px}
+#custom-workspace .custom-row-operations>summary:hover{background:var(--b-hover)}
+#custom-workspace .custom-inspector .cwi-status,#custom-workspace .custom-inspector .cwi-reason summary{color:var(--b-muted)}
+@media(max-width:1100px){#custom-workspace .custom-inspector{padding:13px}}
+
+/* Report and sample sheet: the report is a reading surface; counters and
+   raw values keep their existing independent encodings. */
+#assessment .assessment-segment{
+ --guide-paper:var(--b-paper);--guide-bg:var(--b-canvas);--guide-ink:var(--b-ink);
+ --guide-muted:var(--b-muted);--guide-line:var(--b-rule);--guide-strong:var(--b-rule);--guide-copper:var(--b-copper)
+}
+#assessment .assessment-panel.assessment-segment,#assessment .report-sheet.assessment-segment{
+ border-color:var(--b-rule);border-radius:9px;box-shadow:0 1px 2px #30201009
+}
+#assessment .assessment-segment :is(.assessment-question-head,.report-intro) h2{
+ font-family:var(--b-serif);font-size:clamp(26px,2.35vw,35px);font-weight:400;letter-spacing:-.03em;line-height:1.16
+}
+#assessment .assessment-segment .folio,#assessment .assessment-segment .eyebrow,#assessment .assessment-small-cap{
+ color:var(--b-muted);font-family:inherit;font-weight:650;letter-spacing:.015em;text-transform:none
+}
+#assessment .assessment-segment .coverage-stamp b{font-family:var(--b-serif);font-weight:400}
+#assessment .assessment-segment .coverage-stamp b span{font-family:AtelierSans,Arial,sans-serif}
+#assessment .assessment-segment .sample-scroll thead th{background:#f2ede4;color:var(--b-muted)}
+#assessment .assessment-segment .assessment-option{border-color:#d4ccbe;border-radius:7px}
+#assessment .assessment-segment .assessment-option:hover{background:var(--b-hover);border-color:#b9ad9c}
+#assessment .assessment-segment .assessment-option:has(input:checked){background:var(--b-selection);border-color:var(--b-copper);box-shadow:inset 2px 0 0 var(--b-copper)}
+#assessment .assessment-segment .report-skill-choice{border-radius:6px}
+#assessment .assessment-segment .report-skill-choice:hover{background:var(--b-hover)}
+#assessment .assessment-segment .report-skill-choice[aria-pressed=true]{background:var(--b-selection);box-shadow:inset 2px 0 0 var(--b-copper)}
+#assessment .assessment-segment :is(.assessment-review,.assessment-review-explanation,.other-duties,.duty-card details) summary,
+#assessment .assessment-segment :is(.text-btn,.early-report){color:#635b50;text-decoration-color:#c1b2a1}
+#assessment .assessment-segment .report-skill-heading h4{font-family:var(--b-serif);font-weight:400;font-size:23px}
+#assessment .assessment-segment .report-next-pane>h2{font-family:var(--b-serif);font-weight:400;font-size:23px}
+
+/* Dialog: one scrollable form, sticky clear actions, warm matte surface. */
+dialog,#dialog,#custom-dialog,dialog[data-pm-modal="map-explain"],dialog[data-pm-modal="map-practice"]{
+ --cd-paper:var(--b-paper);--cd-line:var(--b-rule);--cd-ink:var(--b-ink);
+ background:var(--b-paper);color:var(--b-ink);border:1px solid var(--b-rule);border-radius:10px;
+ box-shadow:0 14px 40px #33251b24
+}
+dialog::backdrop{background:#352c25a3}
+#dialog h2,dialog[data-pm-modal="map-explain"] h2,dialog[data-pm-modal="map-practice"] h2,#custom-dialog #custom-dialog-title{
+ font-family:var(--b-serif);font-weight:400;letter-spacing:-.035em;font-size:28px;color:var(--b-ink)
+}
+#dialog p,dialog[data-pm-modal^="map-"] p,#custom-dialog .custom-form-fields small{color:var(--b-muted)}
+#dialog #close,#custom-close{color:var(--b-muted)}
+#custom-dialog .custom-dialog-head .eyebrow{font-family:inherit;text-transform:none;letter-spacing:0;color:var(--b-muted);font-size:12px}
+#custom-dialog .custom-form-fields :is(input:not([type=checkbox]),textarea,select){
+ border-radius:7px;border-color:var(--b-field-border);background:var(--b-field);color:var(--b-ink)
+}
+#custom-dialog .custom-form-fields :is(input,textarea)::placeholder{color:#80756a}
+#custom-dialog .custom-form-fields label,#custom-dialog .custom-form-fields legend{font-size:13px}
+#custom-dialog .custom-form-fields input{accent-color:var(--b-copper)}
+#custom-dialog :is(#custom-close,.custom-dialog-actions .secondary){border-color:#c8bfb2;border-radius:7px;color:var(--b-ink);background:var(--b-paper)}
+#custom-dialog :is(#custom-close,.custom-dialog-actions .secondary):hover{background:var(--b-hover)}
+#dialog :is(.option,.secondary){color:var(--b-ink);background:var(--b-paper);border-color:#c8bfb2;border-radius:7px}
+#dialog .option[aria-pressed=true]{background:var(--b-selection);color:var(--b-active-ink);border-color:var(--b-copper)}
+#dialog .primary{background:var(--b-copper);border-color:var(--b-copper);border-radius:7px;color:#fffefa}
+@media print{
+ body{background:white!important}
+ #myplan .pm-plan-detail{box-shadow:none!important;border-color:#c8c0b3}
+}
+
+/* Product orientation: a short, actionable route from evidence to a chosen task. */
+#work:has(.clarity-flow) #heading{font-size:clamp(25px,2.4vw,36px)!important;line-height:1.16;margin-top:3px}
+.taskfocus .clarity-flow{margin:0 0 10px;padding:0 0 11px;border-bottom:1px solid var(--b-rule)}
+.taskfocus .clarity-intro{margin:4px 0 14px;max-width:80ch;font-size:14px;line-height:1.4;color:var(--b-muted)}
+.taskfocus .clarity-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:0;background:var(--b-paper);border:1px solid var(--b-rule);border-radius:8px;padding:9px 0}
+.taskfocus .clarity-step{display:grid;grid-template-columns:minmax(55px,88px) minmax(0,1fr);align-items:center;gap:9px;padding:5px 13px;border-right:1px solid var(--b-rule);position:relative}
+.taskfocus .clarity-step:last-child{border-right:0}
+.taskfocus .clarity-art{display:grid;place-items:center;min-width:0;width:100%;height:72px}
+.taskfocus .clarity-art svg{width:100%;height:100%;max-height:72px;max-width:100%;overflow:visible}
+.taskfocus .clarity-step h2{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin:0 0 4px;color:var(--b-ink)}
+.taskfocus .clarity-step h2 span{color:var(--b-copper);margin-right:3px}
+.taskfocus .clarity-step p{font-size:12px;line-height:1.3;color:var(--b-muted);margin:0 0 7px}
+.taskfocus .clarity-step button{font-size:12px;min-height:34px;padding:6px 10px;white-space:normal;text-align:center;line-height:1.3}
+.taskfocus .clarity-step .primary{background:#a14d37!important;border-color:#a14d37!important;color:white!important}
+.taskfocus .clarity-step .primary:hover{background:#86402e!important;border-color:#86402e!important}
+.taskfocus .clarity-toolbar{margin:0 0 5px!important;padding:0 1px 5px!important;justify-content:space-between;align-items:center;min-height:30px}
+.taskfocus .clarity-toolbar>div:first-child{font-size:13px;color:var(--b-ink)}
+.taskfocus .clarity-toolbar>div:first-child span{color:var(--b-muted);font-size:11.5px}
+.taskfocus .clarity-toolbar .studio-tools button{margin:0;padding:4px 2px}
+@media(max-width:850px){
+ .taskfocus .clarity-step{grid-template-columns:minmax(0,1fr);gap:3px;padding:4px 11px;align-content:start}
+ .taskfocus .clarity-art{height:48px;width:70px;justify-self:start}
+ .taskfocus .clarity-art svg{max-height:48px}
+}
+@media(max-width:580px){
+ .taskfocus .clarity-steps{grid-template-columns:minmax(0,1fr);padding:0 10px}
+ .taskfocus .clarity-step{grid-template-columns:64px minmax(0,1fr);align-items:center;gap:9px;padding:10px 0;border-right:0;border-bottom:1px solid var(--b-rule)}
+ .taskfocus .clarity-step:last-child{border-bottom:0}
+ .taskfocus .clarity-art{height:54px;width:64px}
+ .taskfocus .clarity-art svg{max-height:54px}
+ .taskfocus .clarity-step button{min-height:40px}
+ .taskfocus .clarity-toolbar{flex-wrap:wrap;gap:3px}
+}
+.taskfocus .studio-task-heading .studio-actions{display:flex;justify-content:flex-start;padding:0!important;margin:10px 0 0!important;border:0!important}
+.taskfocus .studio-task-heading .studio-actions button{margin:0}
+.taskfocus .studio-stage-nav{grid-template-columns:auto auto auto;justify-content:start}
+@media(min-width:851px){
+ .taskfocus .clarity-active .clarity-art{height:48px}
+ .taskfocus .clarity-active .clarity-art svg{max-height:48px}
+ .taskfocus .clarity-active .clarity-steps{padding:3px 0}
+ .taskfocus .clarity-active .clarity-step{grid-template-columns:58px minmax(0,1fr)}
+}
+@media(max-width:850px){.taskfocus .studio-stage-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}

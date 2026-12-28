@@ -23,7 +23,7 @@ Otwórz **[http://127.0.0.1:3000](http://127.0.0.1:3000)**. Skrypt nasłuchuje t
 
 ## Co wypróbować
 
-Pracownia jest centrum bieżącej pracy: pokazuje następną propozycję z silnika Python, najbliższe otwarte zadanie z planu, stany własnej tablicy, ostatnią jawnie zapisaną próbę oraz liczbę odpowiedzi w poszczególnych obszarach. W stanie pustym prowadzi do wyboru zadania i utworzenia własnego wpisu, nie wyświetla fikcyjnego postępu.
+Pracownia łączy pięć wybieralnych obszarów z rzeczywistymi wynikami prób i kierunkami rozwoju z silnika Python. Wybór obszaru aktualizuje panel zadania; domyślnie pierwszeństwo ma faktycznie wypróbowany obszar, także jeśli odpowiadające mu zadanie już jest w planie. W centralnej przestrzeni wyświetlana jest rzeczywista trzyetapowa ścieżka z kryteriami dla dokładnie wybranego zadania, zweryfikowana przez API z `focus_id`. Ilustrowane etapy przełączają aktualną instrukcję i kryterium; pełną treść można rozwinąć. Nawigacja nie zapisuje wykonania ani wyniku. Dodanie do planu wymaga decyzji użytkownika. W stanie pustym można rozpocząć próbę lub zapoznać się z niepotwierdzoną propozycją, bez fikcyjnego wyniku. Następne zadanie w planie, własne zadania i ostatni zapis historii są w bocznym rejestrze.
 
 
 **Kierunek rozwoju** jest punktem wyjścia. Wybierz obszar, cel i dostępny czas, ewentualnie opisz sposób pracy. Python proponuje konkretne zadania i wskazuje podstawę propozycji: wyniki wykonanych prób, obszar do doskonalenia albo eksploracja na podstawie deklaracji. Interaktywna mapa pokazuje wyłącznie dostępne kierunki oraz proporcje poprawnych, nietrafionych i pominiętych prób z odpowiedniego obszaru. Nie jest oceną osobowości. Wybierz na niej zadanie, aby otworzyć jego ścieżkę: poznanie metody, wykonanie zadania, zastosowanie jej w innym przykładzie. Każdy krok ma konkretne kryterium wykonania. Samodzielnie wybierasz zadanie i dodajesz je do planu. Nie jest ono przypisywane automatycznie.
@@ -34,13 +34,21 @@ Pracownia jest centrum bieżącej pracy: pokazuje następną propozycję z silni
 3. **Zaplanuj własny eksperyment.** Wybierz ćwiczenie, obejrzyj kryterium ukończenia i ustaw termin. „Ukończone” to Twoje oznaczenie, a nie wynik egzaminu. Mapa zadań działa również bez wykonywania oceny.
 4. **Zachowaj plan tylko, jeśli chcesz.** Pod własnym raportem kliknij „Zapisz tę próbę w historii”. Dopiero „Pobierz plik” w zakładce „Mój plan” zachowa dziennik po zamknięciu karty. Ten sam plik możesz później wczytać. W sekcji planu dostępny jest także wydruk. Zwykłe odświeżenie lub zamknięcie karty usuwa niezapisany stan.
 
+Pozostałe widoki mają tę samą organizację: wybieralny obszar lub zadanie, szczegół aktualnego kroku, pełne informacje na żądanie. Mapa zadań i Mój plan zachowują świadomy wybór i dane, wraz z bezpośrednimi przejściami do właściwego zadania. Raport prób pokazuje rzeczywiste trafne, błędne i niewypełnione odpowiedzi; wybór obszaru nie zmienia oceny.
+
+## Ścieżki zawodowe do samodzielnej eksploracji
+
+Zakładka „Ścieżki zawodowe” łączy 7 obszarów pracy z 14 przykładami ról i codziennymi czynnościami. Wybierz dowolny obszar, zobacz konkretne wyniki związanych z nim prób, osobno zadeklarowane zainteresowania i preferencje, a następnie zdecyduj, czy wypróbować jedno z istniejących ćwiczeń. Czas, branża i dostępność na miejscu wpływają wyłącznie na wykonalność ćwiczenia. Każdy użytkownik widzi tę samą listę ścieżek, w tej samej kolejności. Nie ma rankingu zawodów, oceny przydatności do zatrudnienia ani wskaźnika predyspozycji osobowościowych. Nazwy ról są przykładami, a pokazywane umiejętności nie wyczerpują rzeczywistych wymagań zawodowych.
+
+Silnik `career_exploration.py` używa istniejącego banku prób i katalogu zadań. `POST /api/career-exploration` przyjmuje `AssessmentRequest` i zwraca wersjonowany raport `career.v1`; nie zapisuje danych ani nie zmienia wcześniejszych ocen lub planów. Plan jest aktualizowany przez świadomy wybór użytkownika w interfejsie.
+
 ## Laboratorium praktyczne
 
-Otwórz zakładkę Laboratorium i wybierz scenariusz. Przeanalizuj dane, sprawdź odpowiedź, przeczytaj uzasadnienie i wypróbuj inny wariant. Pięć ćwiczeń ma po trzy warianty (łącznie 15). W zadaniach liczbowych możesz przełączyć tabelę na wykres danych źródłowych lub oś czasu; nie są to obliczone rozwiązania. Wszystkie dane są przykładowe. Ćwiczenia w laboratorium nie zmieniają raportu kompetencji, historii ani rekomendacji. Nie są egzaminem. Wynik sprawdzany jest przez osobny moduł Pythona; nie wymaga konta lub rejestrowania danych.
+Otwórz zakładkę Laboratorium i wybierz scenariusz. Przeanalizuj dane, sprawdź odpowiedź, przeczytaj uzasadnienie i wypróbuj inny wariant. Pięć ćwiczeń ma po trzy warianty (łącznie 15). Stanowisko domyślnie pokazuje schemat danych źródłowych (wykres, oś czasu lub rejestr), a tabela pozostaje dostępna jednym kliknięciem; wizualizacje nie zawierają obliczonych rozwiązań. Wszystkie dane są przykładowe. Ćwiczenia w laboratorium nie zmieniają raportu kompetencji, historii ani rekomendacji. Nie są egzaminem. Wynik sprawdzany jest przez osobny moduł Pythona; nie wymaga konta lub rejestrowania danych.
 
 ## Własne zadania
 
-Zakładka „Własne zadania” pozwala zdefiniować własne zadanie, opisać oczekiwany rezultat, wybrać wymagane obszary i warunki. Python porównuje je z bieżącym profilem i wynikami prób; pokazuje uzasadnienie oraz ewentualne ograniczenia czasu, branży i miejsca. Samoopis nie jest dowodem kompetencji. Użytkownik sam przenosi zadanie do realizacji i oznacza wykonanie. Na tablicy wybiera kartę, by w panelu szczegółów zobaczyć pełny opis, kryterium ukończenia, rzeczywiste wyniki wymaganych prób i ograniczenia; filtr nie zmienia zapisanych statusów.
+Zakładka „Własne zadania” pozwala zdefiniować własne zadanie, opisać oczekiwany rezultat, wybrać wymagane obszary i warunki. Python porównuje je z bieżącym profilem i wynikami prób; pokazuje uzasadnienie oraz ewentualne ograniczenia czasu, branży i miejsca. Samoopis nie jest dowodem kompetencji. Użytkownik sam przenosi zadanie do realizacji i oznacza wykonanie. Na liście wybiera wiersz, by w panelu szczegółów zobaczyć pełny opis, kryterium ukończenia, rzeczywiste wyniki wymaganych prób i ograniczenia; filtr nie zmienia zapisanych statusów.
 
 Tablica własnych zadań jest osobna od przykładowego planu i historii prób. Jej osobny eksport JSON zawiera tylko zadania, warunki i ich statusy, bez profilu ani odpowiedzi. Jest niezaszyfrowany; nie wpisuj danych osobowych lub poufnych. Tablica istnieje w pamięci karty do odświeżenia/zamknięcia; zachowaj plik, jeśli chcesz przywrócić pracę. Podczas dopasowania treść zadań i profil trafiają do API tej samej aplikacji; aplikacja nie zapisuje ich na serwerze. Import wymaga jawnego wyboru pliku. To osobiste wsparcie rozwoju, a nie automatyczny przydział pracowników czy narzędzie rekrutacji.
 
@@ -66,6 +74,7 @@ W raporcie najpierw działają ograniczenia: branża, dostępny czas i możliwo�
 | `planner.py`, `history.py` | Walidacja planu i formatu archiwalnych podsumowań, terminy i liczba otwartych zadań |
 | `custom_tasks.py` | Walidacja własnego katalogu, dobór według wymagań i jawnych dowodów, filtrowanie |
 | `development.py` | Reguły doboru kierunków, zadań i trzech etapów osobistego rozwoju |
+| `career_exploration.py` | Przykładowe ścieżki zawodowe, powiązane wyniki prób i dobrowolne ćwiczenia |
 | `practice_lab.py` | Scenariusze laboratoryjne, warianty i sprawdzanie odpowiedzi, niezależne od raportu |
 | `main.py`, `api_privacy.py` | HTTP, pliki statyczne, limity i obsługa błędów bez zwracania przesłanych danych |
 | `static/` | Interfejs przeglądarkowy: kwestionariusz, mapa, plan i historia |
@@ -91,6 +100,8 @@ python tests/development_browser.py
 python tests/visual_map_browser.py
 python tests/custom_browser.py
 python tests/workspace_browser.py --checkout . --screenshots ./zrzuty-pracowni
+python tests/cross_segment_browser.py --checkout . --screenshots ./zrzuty-przejsc
+python tests/segments_capture.py --checkout . --screenshots ./zrzuty-segmentow
 ```
 
 Do porównania palety na rzeczywistych ekranach służy opcjonalny test `python -m pip install pillow`, a następnie `python tests/theme_browser.py --checkout . --screenshots ./zrzuty-motywu`. Sprawdza reprezentatywne kolory tekstu i zapisuje zrzuty; nie stanowi pełnego audytu dostępności.

@@ -81,6 +81,9 @@ function customAnnounce(text){
 }
 function customFocus(selector){
  const item=customWork.querySelector(selector);if(!item)return;
+ // A deliberately requested focus (e.g. after changing a status) must not
+ // end up inside a closed disclosure.
+ for(let parent=item.parentElement;parent&&parent!==customWork;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
  item.focus({preventScroll:true});const rect=item.getBoundingClientRect();
  if(rect.top<0||rect.bottom>innerHeight)item.scrollIntoView({block:'nearest'});
 }
@@ -91,22 +94,25 @@ function customSelect(id,options,current,label,extra=''){
 function customCard(task){
  const e=customEscape,skills=customSkills();
  return `<article class="custom-task" data-custom-id="${e(task.id)}" data-status="${e(task.status)}">
- <div class="custom-card-header"><span class="custom-card-art" aria-hidden="true">${capabilityArt(task.skill_id)}</span><div><h3><button type="button" class="custom-card-select" aria-pressed="false" aria-controls="custom-inspector" aria-label="Pokaż szczegóły zadania: ${e(task.title)}" data-custom-select="${e(task.id)}"><span>${e(task.title)}</span><span class="custom-select-arrow" aria-hidden="true">›</span></button></h3><span class="custom-primary-skill">${e(skills[task.skill_id])}</span></div></div>
- <div class="custom-task-meta"><span>${e(task.sector==='all'?'Ogólne':catalog.sectors[task.sector])}</span><span aria-hidden="true">·</span><span>${task.minutes} min</span><span aria-hidden="true">·</span><span>${task.onsite?'Na miejscu':'Także zdalnie'}</span></div>
+ <div class="custom-row-main"><div class="custom-card-header"><h3><button type="button" class="custom-card-select" aria-pressed="false" aria-controls="custom-inspector" aria-label="Pokaż szczegóły zadania: ${e(task.title)}" data-custom-select="${e(task.id)}"><span>${e(task.title)}</span><span class="custom-select-arrow" aria-hidden="true">›</span></button></h3></div>
+ <div class="custom-task-meta"><span class="custom-primary-skill">${e(skills[task.skill_id])}</span><span aria-hidden="true">·</span><span>${task.minutes} min</span></div></div>
  <div class="custom-match-slot" data-custom-match="${e(task.id)}"><p class="custom-loading-small">Sprawdzam wymagania z próbami…</p></div>
- <details class="custom-task-details"><summary>Opis i kryterium wykonania</summary><p>${e(task.description)}</p><p><b>Jak sprawdzę wykonanie?</b><br>${e(task.success)}</p>${task.secondary_skill_ids.length?`<p><b>Dodatkowe umiejętności:</b> ${task.secondary_skill_ids.map(id=>e(skills[id])).join(', ')}</p>`:''}</details>
- <div class="custom-card-actions"><label for="status-${e(task.id)}">Przenieś do</label><select id="status-${e(task.id)}" aria-label="Stan zadania: ${e(task.title)}" data-custom-status="${e(task.id)}">${Object.entries(customStatusLabels).map(([v,n])=>`<option value="${v}" ${v===task.status?'selected':''}>${n}</option>`).join('')}</select><div class="custom-card-buttons"><button class="secondary" data-custom-edit="${e(task.id)}">Edytuj</button><button class="text-btn custom-delete" data-custom-delete="${e(task.id)}">Usuń</button></div></div></article>`;
+ <details class="custom-row-operations"><summary aria-label="Opcje zadania: ${e(task.title)}" title="Opcje zadania"><span aria-hidden="true">⋯</span></summary>
+ <div class="custom-row-menu">
+ <div class="custom-match-detail"><p class="custom-loading-small">Sprawdzam wymagania z próbami…</p></div>
+ <details class="custom-task-details"><summary>Opis i kryterium</summary><p>${e(task.description)}</p><p><b>Jak sprawdzę wykonanie?</b><br>${e(task.success)}</p>${task.secondary_skill_ids.length?`<p><b>Dodatkowe umiejętności:</b> ${task.secondary_skill_ids.map(id=>e(skills[id])).join(', ')}</p>`:''}</details>
+ <div class="custom-card-actions"><label for="status-${e(task.id)}">Przenieś do</label><select id="status-${e(task.id)}" aria-label="Stan zadania: ${e(task.title)}" data-custom-status="${e(task.id)}">${Object.entries(customStatusLabels).map(([v,n])=>`<option value="${v}" ${v===task.status?'selected':''}>${n}</option>`).join('')}</select><div class="custom-card-buttons"><button class="secondary" data-custom-edit="${e(task.id)}">Edytuj</button><button class="text-btn custom-delete" data-custom-delete="${e(task.id)}">Usuń</button></div></div></div></details></article>`;
 }
 function customBoardMarkup(){
  const tasks=customState.board.tasks;
  const count=status=>tasks.filter(t=>t.status===status).length;
- return `<div class="custom-board-summary"><div class="custom-summary-copy"><div class="eyebrow">Przestrzeń osobista</div><h2>Moja tablica zadań</h2><p>Określ wymagania zadania, zobacz powiązane wyniki prób i samodzielnie wybierz, nad czym chcesz pracować.</p>
- <div class="custom-summary-actions"><button class="primary" id="custom-create" ${tasks.length>=customMaxTasks?'disabled':''}>+ ${tasks.length?'Dodaj zadanie':'Utwórz pierwsze zadanie'}</button><button class="secondary" id="custom-refresh" ${!tasks.length?'disabled':''}>Odśwież dopasowanie</button></div></div><div class="custom-board-meter"><div class="custom-meter-art">${capabilityArt('planning')}</div><div><span class="custom-meter-count">${tasks.length}<small> / ${customMaxTasks}</small></span><span class="custom-meter-label">Zadań na tablicy</span><div class="custom-meter-track" aria-hidden="true"><i style="width:${(tasks.length/customMaxTasks*100).toFixed(2)}%"></i></div></div></div></div>
- <div class="custom-board-file"><div><b>Kopia własnych zadań</b><details class="custom-file-info"><summary>Osobny, nieszyfrowany JSON</summary><p>Tablica działa w pamięci tej karty. Plik jest oddzielny od planu i historii; nie zawiera profilu ani wyników prób. Pobierz go przed zamknięciem karty.</p></details></div><div class="custom-file-actions"><button id="custom-import" class="secondary">Wczytaj tablicę</button><button id="custom-export" class="secondary">Pobierz JSON</button><button id="custom-clear-board" class="text-btn" ${!tasks.length?'disabled':''}>Wyczyść tablicę</button></div></div>
- <p id="custom-operation-status" class="custom-operation-status" role="status"></p><div class="custom-match-bar"><div id="custom-match-status" class="custom-match-status" role="status">${tasks.length?'Sprawdzam wymagania względem Twoich prób i preferencji…':'Dodaj zadanie, by sprawdzić jego wymagania.'}</div><details id="custom-method" hidden><summary>Jak powstaje kolejność?</summary><p id="custom-method-note"></p></details></div>
+ return `<div class="custom-board-summary">
+ <div class="custom-summary-actions"><button class="primary" id="custom-create" ${tasks.length>=customMaxTasks?'disabled':''}>+ Nowe zadanie</button><button class="secondary" id="custom-refresh" ${!tasks.length?'disabled':''}>Odśwież dopasowanie</button></div>
+ <div class="custom-board-file"><span class="custom-file-count">${tasks.length} / ${customMaxTasks} zadań</span><div class="custom-file-actions"><button id="custom-import" class="secondary">Wczytaj</button><button id="custom-export" class="secondary">Pobierz JSON</button><button id="custom-clear-board" class="text-btn" ${!tasks.length?'disabled':''}>Wyczyść</button></div></div></div>
+ <div class="custom-match-bar"><div id="custom-match-status" class="custom-match-status" role="status">${tasks.length?'Sprawdzam wymagania względem Twoich prób i preferencji…':'Nie ma zadań do sprawdzenia.'}</div><details id="custom-method" hidden><summary>Jak powstaje kolejność?</summary><p id="custom-method-note"></p></details><details class="custom-file-info"><summary>Nieszyfrowana kopia JSON</summary><p>Tablica działa w pamięci tej karty. Nieszyfrowany plik JSON jest oddzielny od planu i historii; nie zawiera profilu ani wyników prób. Pobierz go przed zamknięciem karty.</p></details></div><p id="custom-operation-status" class="custom-operation-status" role="status"></p>
  <div class="custom-workbench">
  <section class="custom-board-area" aria-labelledby="custom-board-title">
- <div class="custom-board-toolbar"><div><h2 id="custom-board-title">Zadania według stanu</h2><p id="custom-filter-count" role="status"></p></div><label class="custom-filter-label">Widok<select id="custom-board-filter" aria-label="Filtr zadań">${Object.entries(customFilters).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label></div>
+ <div class="custom-board-toolbar"><div><h2 id="custom-board-title">Lista robocza</h2><p id="custom-filter-count" role="status"></p></div><label class="custom-filter-label">Filtr<select id="custom-board-filter" aria-label="Filtr zadań">${Object.entries(customFilters).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label></div>
  <div class="custom-board" aria-label="Tablica według stanu">${Object.entries(customStatusLabels).map(([status,label])=>`<section class="custom-column custom-column-${status}" aria-labelledby="custom-column-${status}"><div class="custom-column-head"><h2 id="custom-column-${status}">${label}</h2><span class="custom-column-count">${count(status)}</span></div><div class="custom-column-body">${tasks.filter(t=>t.status===status).map(customCard).join('')}<div class="custom-empty-column" data-custom-empty="${status}" ${count(status)?'hidden':''}></div></div></section>`).join('')}</div>
  </section><aside id="custom-inspector" class="custom-inspector" aria-labelledby="custom-inspector-title"></aside></div>
  <div class="custom-board-caution">Dopasowanie oznacza zgodność z wybranymi warunkami i wyniki konkretnych prób, nie ocenę Twojej osobowości. Stan zadania zmieniasz wyłącznie samodzielnie.</div>`;
@@ -150,32 +156,43 @@ function customSyncBoard(){
 }
 function customRenderInspector(){
  const panel=el('custom-inspector');if(!panel)return;
- const activeId=panel.contains(document.activeElement)?document.activeElement.id:'';
  const task=customState.board.tasks.find(t=>t.id===customState.selectedId);
  if(!task){
   delete panel.dataset.inspectorId;
-  panel.innerHTML=`<div class="custom-inspector-empty"><div class="cwi-empty-art" aria-hidden="true">${capabilityArt('planning')}</div><h2 id="custom-inspector-title" tabindex="-1">${customHasState()?'W tym widoku nie ma zadań':'Zaplanuj własne ćwiczenie'}</h2><p>${customHasState()?'Zmień filtr, aby zobaczyć pozostałe zadania.':'Zacznij od rzeczywistego zadania rozwojowego.'}</p>${customHasState()?'<button type="button" class="secondary" id="custom-inspector-show-all">Pokaż wszystkie</button>':'<ol><li>Nazwij zadanie.</li><li>Opisz, co wykonasz.</li><li>Ustal kryterium ukończenia.</li></ol><button type="button" class="primary" id="custom-inspector-create">Utwórz pierwsze zadanie</button>'}</div>`;
+  panel.innerHTML=`<div class="custom-inspector-empty"><h2 id="custom-inspector-title" tabindex="-1">${customHasState()?'W tym widoku nie ma zadań':'Brak wybranego zadania'}</h2><p>${customHasState()?'Zmień filtr, aby zobaczyć pozostałe zadania.':'Dodaj zadanie z opisem i jasnym kryterium ukończenia. Tutaj sprawdzisz jego wymagania i powiązane wyniki prób.'}</p>${customHasState()?'<button type="button" class="secondary" id="custom-inspector-show-all">Pokaż wszystkie</button>':'<button type="button" class="secondary" id="custom-inspector-create">Utwórz pierwsze zadanie</button>'}</div>`;
   return;
  }
+ const same=panel.dataset.inspectorId===task.id;
+ const activeId=same&&panel.contains(document.activeElement)?document.activeElement.id:'';
+ const menuOpen=same&&panel.querySelector('.cwi-options')?.open;
+ const reasonOpen=same&&panel.querySelector('.cwi-reason')?.open;
  const e=customEscape,skills=customSkills(),match=customState.report?.matches.find(row=>row.id===task.id);
  const visibility=task.onsite?'Na miejscu':'Także zdalnie';
  const nextStatus=task.status==='available'?'planned':task.status==='planned'?'done':'planned';
  const nextLabel=task.status==='available'?'Przenieś do planu':task.status==='planned'?'Oznacz jako wykonane':'Wznów zadanie';
  const basis=match?`<div class="cwi-match-badges"><span class="custom-category custom-cat-${e(match.category)}">${e(customCategoryLabels[match.category])}</span><span class="custom-eligible ${match.eligible?'custom-eligible--yes':'custom-eligible--no'}">${match.eligible?'Zgodne z warunkami':'Poza warunkami'}</span></div>
- ${match.blockers.length?`<ul class="custom-match-blockers cwi-blockers">${match.blockers.map(v=>`<li>${e(v)}</li>`).join('')}</ul>`:''}
+ ${match.blockers.length?`<div class="cwi-constraint"><b>Co ogranicza zadanie?</b><ul class="custom-match-blockers cwi-blockers">${match.blockers.map(v=>`<li>${e(v)}</li>`).join('')}</ul></div>`:''}
  <div class="cwi-evidence-list">${match.skills.map(skill=>{
   const incorrect=skill.attempted-skill.correct,missing=skill.total-skill.attempted;
-  return `<div class="cwi-evidence" data-inspector-skill="${e(skill.id)}" data-correct="${skill.correct}" data-attempted="${skill.attempted}" data-total="${skill.total}"><strong>${e(skill.label)}</strong><div class="cwi-evidence-body"><span class="cwi-gauge" role="img" aria-label="Poprawne ${skill.correct}, do powtórki ${incorrect}, bez odpowiedzi ${missing}">${[['good',skill.correct],['repeat',incorrect],['missing',missing]].filter(([,n])=>n>0).map(([kind,n])=>`<i class="cwi-${kind}" style="flex-grow:${n}" aria-hidden="true"></i>`).join('')}</span><span aria-hidden="true" class="cwi-figures"><span>✓${skill.correct}</span><span>×${incorrect}</span><span>○${missing}</span></span></div></div>`;
+  // The API returns counts, not a sequence of answers. Group by outcome.
+  // Larger future banks keep a compact grouped bar rather than creating
+  // unbounded amounts of DOM. The current four-case bank shows each count.
+  const groups=[['good',skill.correct,'✓'],['repeat',incorrect,'×'],['missing',missing,'○']];
+  const discrete=skill.total<=8;
+  return `<div class="cwi-evidence" data-inspector-skill="${e(skill.id)}" data-correct="${skill.correct}" data-attempted="${skill.attempted}" data-total="${skill.total}">
+  <div class="cwi-skill-art" aria-hidden="true">${capabilityArt(skill.id)}</div>
+  <div class="cwi-skill-main"><div class="cwi-skill-label"><strong>${e(skill.label)}</strong><small>${skill.id===task.skill_id?'Główna':'Dodatkowa'}</small></div>
+  <div class="cwi-evidence-body"><span class="cwi-gauge${discrete?' cwi-gauge--cells':''}" style="--sample-total:${skill.total}" role="img" aria-label="Poprawne ${skill.correct}, do powtórki ${incorrect}, bez odpowiedzi ${missing}">${groups.filter(([,n])=>n>0).map(([kind,n,symbol])=>`<i class="cwi-${kind}" style="flex-grow:${n};--cells:${n}" aria-hidden="true">${discrete?Array.from({length:n},()=>`<span class="cwi-sample-cell" data-outcome="${kind}">${symbol}</span>`).join(''):''}</i>`).join('')}</span>
+  <span aria-hidden="true" class="cwi-figures">${skill.attempted?skill.attempted+' z '+skill.total:'0 z '+skill.total}<small>rozwiązanych</small></span></div></div></div>`;
  }).join('')}</div>
  <div class="cwi-legend" aria-hidden="true"><span>✓ Poprawne</span> <span>× Do powtórki</span> <span>○ Bez odpowiedzi</span></div>
- ${match.preferences.length?`<div class="cwi-preferences"><b>Twoje preferencje</b><ul>${match.preferences.map(v=>`<li>${e(v)}</li>`).join('')}</ul></div>`:''}
- <details class="cwi-reason"><summary>Pełna podstawa sugestii</summary><p>${e(match.reason)}</p></details>`:
+ <details class="cwi-reason" ${reasonOpen?'open':''}><summary>Dlaczego ta sugestia?</summary><p>${e(match.reason)}</p>${match.preferences.length?`<div class="cwi-preferences"><b>Twoje preferencje</b><ul>${match.preferences.map(v=>`<li>${e(v)}</li>`).join('')}</ul></div>`:''}</details>`:
  `<p class="cwi-no-match" role="status">${customState.matchError?'Wynik prób chwilowo niedostępny. Odśwież dopasowanie.':'Sprawdzam wymagania i wyniki prób…'}</p><ul class="cwi-required">${[task.skill_id,...task.secondary_skill_ids].map(id=>`<li>${e(skills[id])}</li>`).join('')}</ul>`;
  panel.dataset.inspectorId=task.id;
- panel.innerHTML=`<header class="cwi-head"><div class="cwi-kicker"><span>Wybrane zadanie</span><button type="button" class="cwi-back text-btn" id="custom-inspector-back" aria-label="Wróć do wybranego zadania na tablicy">↑ Tablica</button></div><div class="cwi-heading"><div class="cwi-art" aria-hidden="true">${capabilityArt(task.skill_id)}</div><div><h2 id="custom-inspector-title" tabindex="-1">${e(task.title)}</h2><span class="cwi-status cwi-status-${e(task.status)}">${e(customStatusLabels[task.status])}</span></div></div><div class="cwi-meta"><span>${task.minutes} min</span><span>${e(task.sector==='all'?'Ogólne':catalog.sectors[task.sector])}</span><span>${visibility}</span></div></header>
- <div class="cwi-content"><section class="cwi-objective"><h3>Co wykonać</h3><p>${e(task.description)}</p><h3>Kryterium ukończenia</h3><p>${e(task.success)}</p></section><section class="cwi-fit"><h3>Wymagania i wyniki prób</h3>${basis}</section></div>
- <div class="cwi-actions"><button type="button" id="custom-inspector-next" class="primary" data-next-status="${nextStatus}">${nextLabel} <span aria-hidden="true">→</span></button><button type="button" id="custom-inspector-edit" class="secondary">Edytuj zadanie</button><label for="custom-inspector-status">Zmień stan</label><select id="custom-inspector-status" aria-label="Stan wybranego zadania">${Object.entries(customStatusLabels).map(([v,n])=>`<option value="${v}" ${v===task.status?'selected':''}>${n}</option>`).join('')}</select></div>`;
- if(activeId&&el(activeId))el(activeId).focus({preventScroll:true});
+ panel.innerHTML=`<div class="cwi-head"><div class="cwi-kicker"><span>Szczegóły zadania</span><button type="button" class="cwi-back text-btn" id="custom-inspector-back" aria-label="Wróć do wybranego zadania na tablicy">↑ Lista</button></div><div class="cwi-heading"><h2 id="custom-inspector-title" tabindex="-1">${e(task.title)}</h2></div><div class="cwi-meta"><span class="cwi-status cwi-status-${e(task.status)}">${e(customStatusLabels[task.status])}</span><span>${task.minutes} min</span><span>${e(task.sector==='all'?'Ogólne':catalog.sectors[task.sector])}</span><span>${visibility}</span></div></div>
+ <div class="cwi-content"><section class="cwi-objective" aria-label="Przebieg zadania"><div class="cwi-step"><span class="cwi-step-mark" aria-hidden="true">1</span><div><h3>Wykonaj</h3><p>${e(task.description)}</p></div></div><div class="cwi-step"><span class="cwi-step-mark" aria-hidden="true">2</span><div><h3>Sprawdź ukończenie</h3><p>${e(task.success)}</p></div></div></section><section class="cwi-fit"><h3>Wymagania i wyniki prób</h3>${basis}</section></div>
+ <div class="cwi-actions"><button type="button" id="custom-inspector-next" class="primary" data-next-status="${nextStatus}">${nextLabel} <span aria-hidden="true">→</span></button><details class="cwi-options" ${menuOpen?'open':''}><summary id="custom-inspector-options-toggle">Więcej działań</summary><div class="cwi-option-controls"><button type="button" id="custom-inspector-edit" class="secondary">Edytuj zadanie</button><div class="cwi-option-status"><label for="custom-inspector-status">Zmień stan</label><select id="custom-inspector-status" aria-label="Stan wybranego zadania">${Object.entries(customStatusLabels).map(([v,n])=>`<option value="${v}" ${v===task.status?'selected':''}>${n}</option>`).join('')}</select></div><button type="button" id="custom-inspector-delete" class="text-btn" aria-label="Usuń wybrane zadanie">Usuń zadanie</button></div></details></div>`;
+ if(activeId&&el(activeId)){const active=el(activeId);if(active.getClientRects().length)active.focus({preventScroll:true});}
 }
 function selectCustomInspector(id,focusPanel=true){
  if(!customVisible()||typeof id!=='string'||!customUuidPattern.test(id)||!customState.board.tasks.some(t=>t.id===id))return false;
@@ -192,6 +209,11 @@ function customMoveSelected(status,focusSelector){
  task.status=status;
  if(customState.filter!=='all'&&customState.filter!==status)customState.filter='all';
  customCommit(board,'Zmieniono stan zadania.',focusSelector);
+}
+function customDeleteTask(id){
+ if(customState.board.tasks.some(t=>t.id===id)&&confirm('Usunąć wybrane własne zadanie z tablicy?')){
+  customCommit({version:1,tasks:customState.board.tasks.filter(t=>t.id!==id)},'Usunięto własne zadanie.','#custom-create');
+ }
 }
 function customSkillEvidence(skill){
  const e=customEscape;
@@ -211,12 +233,12 @@ function customRenderMatch(report){
   if(match.id===next?.id){
    card.dataset.customNext='true';
    const label=document.createElement('span');label.className='custom-next';label.textContent='Propozycja na teraz';
-   card.querySelector('.custom-card-header').before(label);
+   card.querySelector('.custom-card-header h3').before(label);
   }
   ranked.push(card);
   const slot=card.querySelector('.custom-match-slot');
-  slot.innerHTML=`<div class="custom-match-head"><span class="custom-category custom-cat-${e(match.category)}">${e(customCategoryLabels[match.category])}</span><span class="custom-eligible ${match.eligible?'custom-eligible--yes':'custom-eligible--no'}">${match.eligible?'Zgodne z warunkami':'Poza warunkami'}</span></div>
-   <details class="custom-why"><summary>Podstawa sugestii</summary><p>${e(match.reason)}</p>
+  slot.innerHTML=`<span class="custom-eligible ${match.eligible?'custom-eligible--yes':'custom-eligible--no'}">${match.eligible?'Zgodne z warunkami':'Poza warunkami'}</span>`;
+  card.querySelector('.custom-match-detail').innerHTML=`<details class="custom-why"><summary>Podstawa sugestii</summary><p class="custom-category custom-cat-${e(match.category)}">${e(customCategoryLabels[match.category])}</p><p>${e(match.reason)}</p>
    ${match.blockers.length?`<ul class="custom-match-blockers">${match.blockers.map(v=>`<li>${e(v)}</li>`).join('')}</ul>`:''}
    <div class="custom-evidence-list">${match.skills.map(customSkillEvidence).join('')}</div>
    ${match.preferences.length?`<p><b>Preferencje:</b> ${match.preferences.map(e).join(' · ')}</p>`:''}</details>`;
@@ -239,6 +261,7 @@ async function requestCustomMatch(){
  for(const card of customWork.querySelectorAll('.custom-task')){
   delete card.dataset.eligible;delete card.dataset.category;delete card.dataset.customNext;card.querySelector('.custom-next')?.remove();
   card.querySelector('.custom-match-slot').innerHTML='<p class="custom-loading-small">Sprawdzam wymagania z próbami…</p>';
+  card.querySelector('.custom-match-detail').innerHTML='<p class="custom-loading-small">Sprawdzam wymagania z próbami…</p>';
  }
  const refresh=el('custom-refresh');if(!refresh)return;
  customSyncBoard();
@@ -260,7 +283,7 @@ async function requestCustomMatch(){
  }catch(error){
   if(!current())return;
   note.textContent='Nie udało się sprawdzić dopasowania. Zadania nie zostały zmienione. Użyj „Odśwież dopasowanie”.';
-  for(const slot of customWork.querySelectorAll('.custom-match-slot'))slot.textContent='Wynik prób chwilowo niedostępny.';
+  for(const slot of customWork.querySelectorAll('.custom-match-slot,.custom-match-detail'))slot.textContent='Wynik prób chwilowo niedostępny.';
   customState.matchError=true;customSyncBoard();
  }finally{
   if(current()){customState.loading=false;refresh.disabled=false;}
@@ -332,7 +355,7 @@ customDialog.addEventListener('submit',event=>{
  if(!customValidBoard(board)){el('custom-form-error').textContent='Sprawdź wymagane pola, unikalne umiejętności dodatkowe i limit czasu. Tekst nie może zawierać pustych wartości ani znaków sterujących.';return;}
  customState.selectedId=item.id;
  if(customState.filter!=='all'&&customState.filter!==item.status)customState.filter='all';
- customDialog.close();customCommit(board,index>=0?'Zapisano zmiany zadania.':'Dodano własne zadanie.',`[data-custom-edit="${item.id}"]`);
+ customDialog.close();customCommit(board,index>=0?'Zapisano zmiany zadania.':'Dodano własne zadanie.',`[data-custom-select="${item.id}"]`);
 });
 function customExport(){
  const blob=new Blob([JSON.stringify(customState.board,null,2)],{type:'application/json'});
@@ -381,7 +404,7 @@ customWork.addEventListener('change',event=>{
  if(!task||task.status===target.value)return;
  customState.selectedId=id;
  if(customState.filter!=='all'&&customState.filter!==target.value)customState.filter='all';
- task.status=target.value;customCommit(board,'Zmieniono stan zadania.',`[data-custom-status="${id}"]`);
+ task.status=target.value;customCommit(board,'Zmieniono stan zadania.',`[data-custom-select="${id}"]`);
 });
 customWork.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button||button.disabled)return;
@@ -391,6 +414,7 @@ customWork.addEventListener('click',event=>{
  if(button.id==='custom-inspector-edit'){
   const task=customState.board.tasks.find(t=>t.id===customState.selectedId);if(task)customEditor(task);return;
  }
+ if(button.id==='custom-inspector-delete'){customDeleteTask(customState.selectedId);return;}
  if(button.id==='custom-inspector-back'){
   if(customState.selectedId)customFocus('[data-custom-select="'+customState.selectedId+'"]');return;
  }
@@ -408,9 +432,7 @@ customWork.addEventListener('click',event=>{
  }
  const editId=button.dataset.customEdit,deleteId=button.dataset.customDelete;
  if(editId){const task=customState.board.tasks.find(t=>t.id===editId);if(task)customEditor(task);return;}
- if(deleteId&&customState.board.tasks.some(t=>t.id===deleteId)&&confirm('Usunąć wybrane własne zadanie z tablicy?')){
-  customCommit({version:1,tasks:customState.board.tasks.filter(t=>t.id!==deleteId)},'Usunięto własne zadanie.','#custom-create');
- }
+ if(deleteId)customDeleteTask(deleteId);
 });
 el('custom-tab').onclick=openCustom;
 document.addEventListener('click',event=>{if(event.target.closest('[data-open-custom]'))openCustom();});

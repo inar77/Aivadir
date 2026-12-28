@@ -16,30 +16,34 @@ function select(key,values,current,label){
 function edit(){
  isDemo=false;el('status').textContent='Twój profil';refresh();
 }
+let mapSelected=null, planSelected=null, knownPlanIds=new Set(), mapFilterOpen=false, mapSuggestError=null;
+const planMapEscape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function showProfile(){
  const blank={...Object.fromEntries(labels.map((label,i)=>[i,label])),none:'Nie wiem'};
+ const options={15:'15 minut',30:'30 minut',45:'45 minut',60:'1 godzina'};
+ if(!Object.hasOwn(options,profile.minutes))options[profile.minutes]=profile.minutes+' minut';
  el('profile').innerHTML=`
- <div class="row"><h2>Mój profil</h2><button class="link" id="edit" aria-expanded="false">Edytuj</button></div>
- <div id="fields" class="compact">
- ${select('sector',catalog.sectors,profile.sector,'Obszar pracy')}
- ${select('goal',catalog.goals,profile.goal,'Mój cel')}
- <label>Zainteresowania</label>
- <div class="chips">${Object.entries(catalog.topics).map(([k,v])=>`<button data-topic="${k}" aria-pressed="${profile.topics.includes(k)}">${v}</button>`).join('')}</div>
- <details><summary>Umiejętności</summary><p>Oceń, z jakim wsparciem wykonujesz typowe zadania. Możesz pominąć dowolną pozycję.</p>
- ${Object.entries(catalog.skills).map(([k,v])=>`<div class="row">${select(k,blank,profile.skills[k]??'none',v)}</div>`).join('')}</details>
- <details><summary>Styl pracy</summary><p>Wybierz to, co jest Ci bliższe. Środek oznacza równowagę.</p>
- ${catalog.style.map(([q,l,r],i)=>`<label for="style${i}">${q}</label><input id="style${i}" type="range" min="0" max="4" value="${profile.style[i]??2}" ${profile.style[i]===null?'disabled':''}><div class="row"><small>${l}</small><small>${r}</small></div><label class="check"><input type="checkbox" id="skip${i}" ${profile.style[i]===null?'checked':''}>Pomiń tę odpowiedź</label>`).join('')}</details>
- <details open><summary>Dostępność</summary>
- ${select('minutes',{15:'15 minut',30:'30 minut',45:'45 minut',60:'1 godzina'},profile.minutes,'Czas na jedno ćwiczenie')}
- <label class="check"><input id="onsite" type="checkbox" ${profile.onsite?'checked':''}>Mogę pracować na miejscu</label>
- </details></div>`;
- el('edit').onclick=()=>{const hide=el('fields').classList.toggle('compact');el('edit').textContent=hide?'Edytuj':'Pokaż zadania';el('edit').setAttribute('aria-expanded',!hide)};
+ <div class="pm-filter-head"><h2>Ustawienia</h2><button class="link" id="edit" aria-expanded="${mapFilterOpen}" aria-controls="fields">${mapFilterOpen?'Zwiń':'Preferencje'}</button></div>
+ <div class="pm-filter-main">
+ <div>${select('sector',catalog.sectors,profile.sector,'Obszar pracy')}</div>
+ <div>${select('minutes',options,profile.minutes,'Czas na zadanie')}</div>
+ <label class="check"><input id="onsite" type="checkbox" ${profile.onsite?'checked':''}>Mogę ćwiczyć na miejscu</label>
+ </div>
+ <div id="fields" class="${mapFilterOpen?'':'compact'}">
+ <div class="pm-filter-goal">${select('goal',catalog.goals,profile.goal,'Mój cel')}</div>
+ <details><summary>Zainteresowania <small>${profile.topics.length||'opcjonalnie'}</small></summary>
+ <div class="chips">${Object.entries(catalog.topics).map(([k,v])=>`<button data-topic="${k}" aria-pressed="${profile.topics.includes(k)}">${v}</button>`).join('')}</div></details>
+ <details><summary>Umiejętności <small>opcjonalnie</small></summary>
+ ${Object.entries(catalog.skills).map(([k,v])=>`<div class="pm-filter-field">${select(k,blank,profile.skills[k]??'none',v)}</div>`).join('')}</details>
+ <details><summary>Styl pracy <small>opcjonalnie</small></summary>
+ ${catalog.style.map(([q,l,r],i)=>`<div class="pm-filter-field"><label for="style${i}">${q}</label><input id="style${i}" type="range" min="0" max="4" value="${profile.style[i]??2}" ${profile.style[i]===null?'disabled':''}><div class="row"><small>${l}</small><small>${r}</small></div><label class="check"><input type="checkbox" id="skip${i}" ${profile.style[i]===null?'checked':''}>Pomiń tę odpowiedź</label></div>`).join('')}</details></div>`;
+ el('edit').onclick=()=>{mapFilterOpen=el('fields').classList.toggle('compact')===false;el('edit').textContent=mapFilterOpen?'Zwiń':'Preferencje';el('edit').setAttribute('aria-expanded',mapFilterOpen)};
  for(const id of ['sector','goal','minutes','onsite'])el(id).onchange=e=>{profile[id]=id==='onsite'?e.target.checked:id==='minutes'?+e.target.value:e.target.value;edit()};
  for(const id of Object.keys(catalog.skills))el(id).onchange=e=>{profile.skills[id]=e.target.value==='none'?null:+e.target.value;edit()};
  document.querySelectorAll('[data-topic]').forEach(btn=>btn.onclick=()=>{
   const id=btn.dataset.topic;
   profile.topics=profile.topics.includes(id)?profile.topics.filter(k=>k!==id):[...profile.topics,id];
-  btn.setAttribute('aria-pressed',profile.topics.includes(id));edit();
+  btn.setAttribute('aria-pressed',profile.topics.includes(id));btn.closest('details').querySelector('small').textContent=profile.topics.length||'opcjonalnie';edit();
  });
  catalog.style.forEach((_,i)=>{
   const range=el('style'+i);
@@ -49,45 +53,64 @@ function showProfile(){
 }
 const join=xs=>xs.join(', ');
 const meta=t=>`<div class="meta"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg>${t.minutes} min · ${t.onsite?'Na miejscu':'Także zdalnie'}</div>`;
-const art=t=>`<div class="art">${scene(t.id)}</div>`;
-function reasons(t){
- const basis=[...t.interests];
- if(t.goal)basis.push(catalog.goals[profile.goal]);
- const development=t.practice.map(n=>n.name);
- return `<div class="reasons">
- <div class="reason"><b>Cel i zainteresowania</b>${join(basis)||'Poznaj nowy obszar'}</div>
- <div class="reason"><b>Mocne strony</b>${join(t.strengths)||'Do sprawdzenia w próbie'}</div>
- <div class="reason"><b>${development.length?'Do przećwiczenia':t.unknown.length?'Do sprawdzenia':'Styl pracy'}</b>${join(development.length?development:t.unknown.length?t.unknown:t.style)||'Porównaj z preferencjami'}</div>
- </div>`;
+/* Line illustrations: original task-specific educational sketches, not live readings.
+   They deliberately encode no answer to the corresponding exercise. */
+function taskSketch(id){
+ const frames={
+ line:['Przenośnik · trzy etapy', '<path d="M23 91h174v25H23z" fill="#e1e9e7"/><path d="M31 116v10m158-10v10M38 104h14m13 0h14m13 0h14m13 0h14m13 0h14m13 0h14"/><path d="M43 91V57h34v34m24 0V57h34v34m24 0V57h34v34" fill="#fafaf6"/><path d="M52 73h16m42 0h16m42 0h16" stroke="#a64827" stroke-width="4"/><path d="M80 45h18m-5-4 5 4-5 4m44-4h18m-5-4 5 4-5 4"/>'],
+ quality:['Przyrząd pomiarowy · tuleja','<ellipse cx="145" cy="87" rx="26" ry="15" fill="#d7e2e4"/><path d="M119 87v21c0 20 52 20 52 0V87m-52 0c0 19 52 19 52 0" fill="#d7e2e4"/><ellipse cx="145" cy="87" rx="14" ry="8" fill="#f3f4f0"/><path d="M25 25h150v12H49v77H38V37H25zm79-5h31v22h-19v72h-12V42H95V20z" fill="#fafaf6"/><path d="M55 25v6m8-6v8m8-8v6m8-6v8m8-8v6m52-6v6m8-6v8m8-8v6m8-6v8" stroke="#83979c"/><path d="M66 70h28m-6-4 6 4-6 4M58 70l6-4v8z" stroke="#a64827"/>'],
+ bench:['Elementy · mata stanowiskowa','<path d="M26 31h168v100H26z" fill="#e1e9e7"/><path d="M82 31v100m56-100v100" stroke-dasharray="4 4"/><rect x="49" y="46" width="10" height="65" rx="5" fill="#c6d5d9"/><circle cx="109" cy="57" r="14" fill="#fafaf6"/><circle cx="109" cy="57" r="5"/><circle cx="109" cy="99" r="14" fill="#fafaf6"/><circle cx="109" cy="99" r="5"/><ellipse cx="165" cy="60" rx="12" ry="7" fill="#fafaf6"/><path d="M153 60v40c0 10 24 10 24 0V60" fill="#d3dddf"/><path d="M37 139h143" stroke="#a64827" stroke-dasharray="3 5"/>'],
+ solar:['Instalacja · dwie sekcje PV','<circle cx="168" cy="35" r="13" stroke="#a64827"/><path d="M168 15v-7m0 54v-7m20-20h7m-54 0h7" stroke="#a64827"/><path d="M20 95 39 48h79L99 95z M107 95l19-47h79l-19 47z" fill="#c9dce1"/><path d="M51 48 32 95m45-47L58 95m45-47L84 95m55-47-19 47m45-47-19 47m45-47-19 47M30 71h79m8 0h79M40 95v20m59-20v20m28-20v20m59-20v20m-146 0h146" stroke="#53656c"/><path d="M69 118v12h82v-12" stroke="#a64827"/>'],
+ ev:['Energia · odbiorniki i ładowanie','<rect x="25" y="29" width="40" height="93" rx="4" fill="#e0e7e5"/><rect x="34" y="40" width="22" height="20" fill="#fafaf6"/><path d="M43 71h4v11h-4z" fill="#a64827"/><path d="M66 60h15c7 0 10 8 10 15v30h16" stroke="#a64827"/><path d="M103 101 116 71h63l17 30v17h-93Z" fill="#d9e3e3"/><path d="M125 78h44l12 23h-63z" fill="#fafaf6"/><circle cx="122" cy="118" r="11" fill="#263d4b"/><circle cx="180" cy="118" r="11" fill="#263d4b"/><path d="M147 27v18m-8-18v18m0-10h8m-4 10v17" stroke="#a64827"/>'],
+ stock:['Ewidencja · regał magazynowy','<path d="M40 27v108m140-108v108m-140-85h140m-140 35h140m-140 35h140" stroke-width="3"/><path d="M51 28h32v22H51zM96 35h26v15H96zM135 27h34v23h-34z M51 63h46v22H51z M106 62h26v23h-26zM142 60h29v25h-29z M52 96h33v24H52zM97 96h37v24H97z" fill="#dae4e3"/><path d="M151 109h14m-7-7v14" stroke="#a64827" stroke-width="2.5"/>'],
+ brief:['Informacja · dziennik zmiany','<path d="M42 34h74v105H42z" fill="#e3e9e6"/><path d="M55 21h49v24H55z" fill="#fafaf6"/><path d="M55 66h48m-48 18h48m-48 18h48m-48 18h38"/><path d="M134 53h44v26h-44zM134 94h44v26h-44z" fill="#fafaf6"/><path d="M149 80v14m-4-5 4 5 4-5" stroke="#a64827"/><path d="M115 66h18m-4-4 4 4-4 4" stroke="#a64827" />'],
+ guide:['Instrukcja · etapy dokumentacji','<path d="M29 22h90l20 20v91H29z" fill="#fafaf6"/><path d="M119 22v20h20"/><path d="M44 54h38m-38 12h72m-72 26h72m-72 26h55"/><path d="M149 39h42v24h-42zM149 76h42v24h-42zM149 113h42v24h-42z" fill="#dbe5e4"/><path d="M170 63v13m-4-4 4 4 4-4m-4 24v13m-4-4 4 4 4-4" stroke="#a64827" stroke-width="2"/>']
+ };
+ const [caption,shapes]=frames[id]||frames.guide;
+ const advanced=advancedMapArt(id);
+ if(advanced)return `<figure class="pm-sketch">${advanced}<figcaption>${caption}</figcaption></figure>`;
+ return `<figure class="pm-sketch"><svg role="img" aria-label="${caption}" viewBox="0 0 220 153" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#253e49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${shapes}</g></svg><figcaption>${caption}</figcaption></figure>`;
 }
-const controls=t=>`<div class="actions"><button class="primary" data-test="${t.id}">${Object.hasOwn(samples,t.id)?'Powtórz próbę':'Spróbuj zadania'} →</button><button class="secondary" data-explain="${t.id}">Dlaczego?</button></div>`;
+function mapItem(t){
+ const chosen=mapSelected===t.id;
+ return `<button class="pm-map-row ${chosen?'is-selected':''}" data-map-choice="${t.id}" aria-pressed="${chosen}"><span><b>${planMapEscape(t.title)}</b><small>${planMapEscape(t.area)} · ${t.minutes} min</small></span><i aria-hidden="true">${Object.hasOwn(plan,t.id)?'✓':'›'}</i></button>`;
+}
 function render(){
- const [first,...rest]=items;
- if(!first){el('results').innerHTML='<div class="empty"><h2>Brak zadań w tym zakresie</h2><p>Wydłuż dostępny czas albo wybierz inny obszar. Zadania na miejscu wymagają osobnej zgody.</p></div>';return}
- const neutral=profile.goal==='explore'&&!profile.topics.length&&!Object.values(profile.skills).some(v=>v!==null)&&profile.style.every(v=>v===null);
- el('results').innerHTML=`
- <article class="hero"><div class="intro"><div class="copy">
- <span class="badge">${neutral?'Na początek':'Propozycja dla Ciebie'}</span>
- <h2 class="title">${first.title}</h2><p>${first.brief}</p>${meta(first)}${controls(first)}
- </div><div class="art"><span class="no">${first.area}</span>${scene(first.id)}</div></div>
- ${reasons(first)}</article>
- ${rest.length?`<div class="row subtitle"><strong>Inne kierunki</strong><small>${items.length} dostępnych zadań</small></div>
- <div class="cards">${rest.slice(0,expanded?rest.length:2).map(t=>`<article class="card">
- <div class="row"><div><div class="eyebrow">${t.area}</div><h3>${t.title}</h3></div>${art(t)}</div>
- <p>${t.brief}</p>${meta(t)}${controls(t)}</article>`).join('')}</div>`:''}
- ${rest.length>2?`<button class="secondary more" id="expand">${expanded?'Pokaż mniej':'Pokaż pozostałe ('+(rest.length-2)+')'}</button>`:''}`;
- if(el('expand'))el('expand').onclick=()=>{expanded=!expanded;render()};
+ if(!items.length){el('results').innerHTML=`<section class="pm-empty"><h2>${mapSuggestError?'Nie można teraz pobrać propozycji':'Brak zadań w tym zakresie'}</h2><p>${mapSuggestError?'Twoje ustawienia są bez zmian.':'Wydłuż dostępny czas, wybierz inny obszar lub zmień warunki ćwiczeń.'}</p>${mapSuggestError?'<button class="secondary" id="pm-retry-suggest">Spróbuj ponownie</button>':''}</section>`;if(el('pm-retry-suggest'))el('pm-retry-suggest').onclick=refresh;return}
+ if(!items.some(x=>x.id===mapSelected))mapSelected=items[0].id;
+ const t=items.find(x=>x.id===mapSelected),selectedIndex=items.indexOf(t)+1;
+ const goal=t.goal?catalog.goals[profile.goal]:null;
+ const basis=[...t.interests,...(goal?[goal]:[])];
+ const practice=t.practice.map(n=>n.name);
+ el('results').innerHTML=`<div class="pm-map-shell">
+ <div class="pm-list-pane"><div class="pm-rail-heading"><h2>Zadania</h2><span>${items.length}</span></div>
+ <label class="pm-mobile-select" for="map-choice">Wybierz ćwiczenie<select id="map-choice">${items.map(row=>`<option value="${row.id}" ${row.id===t.id?'selected':''}>${planMapEscape(row.title)}</option>`).join('')}</select></label>
+ <div class="pm-map-list">${items.map(mapItem).join('')}</div></div>
+ <article class="hero pm-inspector"><div class="pm-inspector-top"><div class="copy pm-copy"><span class="pm-eyebrow">${planMapEscape(t.area)} · ${selectedIndex} z ${items.length}</span>
+ <h2 tabindex="-1">${planMapEscape(t.title)}</h2><p>${planMapEscape(t.brief)}</p>${meta(t)}</div>${taskSketch(t.id)}</div>
+ <div class="pm-inspector-body"><div class="pm-actions">
+ <button class="primary" data-test="${t.id}">${Object.hasOwn(samples,t.id)?'Powtórz próbę':'Spróbuj zadania'} →</button>
+ <button class="secondary" data-add="${t.id}">${Object.hasOwn(plan,t.id)?'Zobacz w planie':'+ Dodaj do planu'}</button></div>
+ <dl class="pm-info"><div><dt>Dlaczego warto spróbować?</dt><dd>${planMapEscape(join(basis)||'Poznaj nowy obszar.')}</dd></div>
+ <div><dt>Co przećwiczyć?</dt><dd>${planMapEscape(join(practice.length?practice:t.unknown.length?t.unknown:t.strengths)||'Samodzielnie sprawdź sposób pracy.')}</dd></div></dl>
+ <button class="text-btn" data-explain="${t.id}">Dlaczego? <span aria-hidden="true">›</span></button>
+ <details class="pm-criteria"><summary>Jak wypróbować zadanie?</summary><p>${planMapEscape(t.next_step)}</p><b>Kryterium wykonania</b><p>${planMapEscape(t.success)}</p></details>
+ </div></article></div>`;
+ el('map-choice').onchange=e=>{mapSelected=e.target.value;render();el('map-choice').focus()};
+ el('results').querySelectorAll('[data-map-choice]').forEach(btn=>btn.onclick=()=>{
+  mapSelected=btn.dataset.mapChoice;render();el('results').querySelector('[data-map-choice="'+mapSelected+'"]').focus();
+ });
 }
 async function refresh(){
  const ticket=++sequence;
  try{
   const result=await api('suggest',profile);
   if(ticket!==sequence)return;
-  items=result.items;render();
- }catch(e){if(ticket===sequence)el('results').textContent=e.message}
+  items=result.items;mapSuggestError=null;render();
+ }catch(e){if(ticket===sequence){items=[];mapSuggestError=e.message;render()}}
 }
-function openModal(html){
- el('body').innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+function openModal(html, mode=''){
+ dialog.dataset.pmModal=mode;el('body').innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
 }
 el('close').onclick=()=>dialog.close();
 const addButton=id=>`<button class="secondary" data-add="${id}">${Object.hasOwn(plan,id)?'Zobacz w planie':'+ Dodaj do planu'}</button>`;
@@ -98,14 +121,14 @@ function explain(t){
  ${Object.entries(t.needs).map(([name,n])=>`<tr><td>${name}</td><td>${labels[profile.skills[Object.keys(catalog.skills).find(k=>catalog.skills[k]===name)]]||'Brak informacji'}</td><td>${labels[n]}</td></tr>`).join('')}</table>
  <h3>Warunki pracy</h3><p>${join(t.style)||'Brak wyraźnej zbieżności stylu.'}${t.contrast.length?' Zadanie może wymagać innego podejścia. '+join(t.contrast)+'.':''}</p>
  <p>${t.practice.length?'Warto poprosić o wsparcie w obszarze „'+t.practice[0].name+'”. ':''}To propozycja na podstawie Twoich deklaracji. Wypróbuj zadanie i porównaj je z własnymi odczuciami.</p>
- <div class="actions"><button class="primary" data-test="${t.id}">Spróbuj zadania →</button>${addButton(t.id)}</div>`);
+ <div class="actions"><button class="primary" data-test="${t.id}">Spróbuj zadania →</button>${addButton(t.id)}</div>`,'map-explain');
 }
 function exercise(t){
  openModal(`<div class="eyebrow">Krótka próba · ${t.area}</div><h2>${t.title}</h2><p>${t.task}</p>
  <table>${t.rows.map((row,i)=>'<tr>'+row.map(cell=>i?'<td>'+cell+'</td>':'<th>'+cell+'</th>').join('')+'</tr>').join('')}</table>
  <h3>${t.question}</h3>
  ${t.choices.map((choice,i)=>`<button class="secondary option" aria-pressed="false" data-option="${i}">${choice}</button>`).join('')}
- <div id="feedback" aria-live="polite"></div><div class="actions"><button id="submit" class="primary" disabled>Sprawdź odpowiedź</button>${addButton(t.id)}</div>`);
+ <div id="feedback" aria-live="polite"></div><div class="actions"><button id="submit" class="primary" disabled>Sprawdź odpowiedź</button>${addButton(t.id)}</div>`,'map-practice');
  let choice;
  const opts=dialog.querySelectorAll('[data-option]'),submit=el('submit'),feedback=el('feedback');
  opts.forEach(btn=>btn.onclick=()=>{opts.forEach(o=>o.setAttribute('aria-pressed',o===btn));choice=+btn.dataset.option;submit.disabled=false});
@@ -244,51 +267,57 @@ function renderHistory(container) {
   if (cls) item.className = cls;
   return item;
  };
- const section = node('section');
- section.id = 'history-section';
- section.setAttribute('aria-labelledby','history-title');
- const title = node('h2','Historia prób'); title.id = 'history-title'; section.append(title);
- section.append(node('p', 'Tylko próby, które samodzielnie zapiszesz. Po zamknięciu lub odświeżeniu karty znikną, chyba że pobierzesz plik.'));
- if (!historyAttempts.length) {
-  section.append(node('p', 'Brak zapisanych prób. Po rozwiązaniu próbki możesz dodać jej raport do historii.'));
+ const section = node('section');section.id='history-section';section.setAttribute('aria-labelledby','history-title');
+ const top=node('div',undefined,'pm-history-head');
+ const title=node('h2','Historia prób');title.id='history-title';title.tabIndex=-1;
+ const count=node('span',historyAttempts.length+' / '+HISTORY_LIMIT+' wpisów');
+ top.append(title,count);section.append(top);
+ const bookNote=node('p','Tylko jawnie zapisane podsumowania. Pobierz plik, aby zachować je po zamknięciu karty.','pm-history-note');
+ section.append(bookNote);
+ if(!historyAttempts.length){
+  const empty=node('div',undefined,'pm-history-empty');
+  empty.append(node('p','Brak zapisanych prób. Po rozwiązaniu próbki możesz dodać jej raport do historii.'));
+  const open=node('button','Przejdź do Pracowni','secondary');open.type='button';open.onclick=()=>showAssessment();
+  empty.append(open);section.append(empty);
  } else {
-  section.append(node('p','To Twoje notatki do nauki, nie potwierdzenie kwalifikacji. Wpisy z pliku można zmienić; pokazujemy zapisane liczby, bez ponownego przeliczania.'));
-  // Insertion order breaks ties for two entries saved in the same millisecond.
-  const sorted = historyAttempts.slice().reverse().sort((a,b) => b.saved_at.localeCompare(a.saved_at));
-  for (const entry of sorted) {
-   const details = node('details');
-   const attempted = entry.skills.reduce((n,row) => n + row.attempted, 0);
-   const total = entry.skills.reduce((n,row) => n + row.total, 0);
-   const date = new Intl.DateTimeFormat('pl-PL', {
-    dateStyle:'medium',timeStyle:'short',timeZone:'UTC'
-   }).format(new Date(entry.saved_at));
-   details.append(node('summary',date+' UTC · Wykonane próbki: '+attempted+' z '+total));
-   const list = node('ul');
-   for (const row of entry.skills) {
-    list.append(node('li',row.label+': '+(row.attempted ?
+  const rows=node('div',undefined,'pm-history-list');
+  const sorted=historyAttempts.slice().reverse().sort((a,b)=>b.saved_at.localeCompare(a.saved_at));
+  for (const entry of sorted){
+   const details=node('details',undefined,'pm-history-row');
+   const attempted=entry.skills.reduce((n,row)=>n+row.attempted,0),
+         total=entry.skills.reduce((n,row)=>n+row.total,0),correct=entry.skills.reduce((n,row)=>n+row.correct,0);
+   const date=new Intl.DateTimeFormat('pl-PL',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(new Date(entry.saved_at));
+   const summary=node('summary'); const time=node('span',date+' UTC','pm-history-date');const data=node('span',attempted+' / '+total+' prób','pm-history-coverage');
+   const right=node('span',correct+' z '+attempted+' trafnych','pm-history-correct');
+   summary.append(time,data,right);
+   const expanded=node('div',undefined,'pm-history-detail');
+   const list=node('ul');
+   for(const row of entry.skills) {
+    const item=node('li'),label=node('span',row.label),value=node('span',row.attempted?
      'poprawne '+row.correct+' z '+row.attempted+' wykonanych (w zestawie: '+row.total+').' :
-     'nie próbowano (w zestawie: '+row.total+').')));
+     'nie próbowano (w zestawie: '+row.total+').');
+    item.append(label,value);list.append(item);
    }
-   details.append(list,node('p','Zestaw: '+entry.bank_version+' · Metoda: '+entry.method_version));
-   const remove = node('button','Usuń ten wpis','link'); remove.type = 'button';
-   remove.onclick = () => {
-    if (!confirm('Usunąć ten wpis z historii w tej karcie?')) return;
-    historyAttempts = historyAttempts.filter(e => e.attempt_id !== entry.attempt_id);
-    if (activeAttemptId === entry.attempt_id) newAttempt();
-    viewPlan(true); notify('Usunięto wpis z tej karty.');
-    el('history-title').focus();
+   expanded.append(list,node('p','Zestaw: '+entry.bank_version+' · Metoda: '+entry.method_version));
+   const remove=node('button','Usuń ten wpis','link');remove.type='button';
+   remove.onclick=()=>{
+    if(!confirm('Usunąć ten wpis z historii w tej karcie?'))return;
+    historyAttempts=historyAttempts.filter(e=>e.attempt_id!==entry.attempt_id);
+    if(activeAttemptId===entry.attempt_id)newAttempt();
+    viewPlan(true);notify('Usunięto wpis z tej karty.');el('history-title').focus();
    };
-   details.append(remove); section.append(details);
+   expanded.append(remove);details.append(summary,expanded);rows.append(details);
   }
-  const clear = node('button','Wyczyść historię','secondary'); clear.id = 'clear-history'; clear.type='button';
-  clear.onclick = () => {
-   if (!confirm('Usunąć wszystkie zapisane próby z tej karty? Plan zadań i pobrane pliki zostaną bez zmian.')) return;
-   historyAttempts = []; newAttempt(); viewPlan(true); notify('Wyczyszczono historię prób w tej karcie.');
-   el('history-title').focus();
+  section.append(rows);
+  const end=node('div',undefined,'pm-history-foot');
+  end.append(node('p','To notatki do nauki, nie dowód kwalifikacji. Wpisy z pliku można zmienić; nie przeliczamy zapisanych wyników.'));
+  const clear=node('button','Wyczyść historię','link');clear.id='clear-history';clear.type='button';
+  clear.onclick=()=>{
+   if(!confirm('Usunąć wszystkie zapisane próby z tej karty? Plan zadań i pobrane pliki zostaną bez zmian.'))return;
+   historyAttempts=[];newAttempt();viewPlan(true);notify('Wyczyszczono historię prób w tej karcie.'); el('history-title').focus();
   };
-  section.append(clear);
+  end.append(clear);section.append(end);
  }
- title.tabIndex = -1;
  container.append(section);
 }
 function currentDay(){
@@ -305,23 +334,46 @@ async function updatePlanSummary(){
   if(id!==summaryRequest||!summary||el('myplan').hidden)return;
   const text=`Ukończono ${result.completed} z ${result.total} · Pozostało ${result.remaining_minutes} min`;
   summary.textContent=text+(result.overdue?` · Po terminie: ${result.overdue}`:'');
+  const bar=el('pm-done-progress');if(bar){bar.firstElementChild.style.width=(100*result.completed/Math.max(result.total,1))+'%';bar.hidden=result.total===0;}
+  const next=el('next-task');if(next)next.hidden=true;
   if(result.next_id){
-   el('next-task').textContent='Następne zadanie · '+catalog.tasks[result.next_id].title;
-   el('next-task').hidden=false;
+   const link=document.createElement('button');link.type='button';link.className='text-btn';
+   link.textContent='Następne zadanie · '+planName(result.next_id)+' →';link.onclick=()=>{viewPlan(true,result.next_id);el('myplan').querySelector('.plan-card h3')?.focus()};
+   next.replaceChildren(link);next.hidden=false;
   }
  }catch(e){if(id===summaryRequest&&el('plan-summary'))el('plan-summary').textContent=e.message}
+}
+function displayDue(due){
+ if(!due)return 'Bez terminu';
+ const parsed=new Date(due+'T12:00:00Z');
+ if(!Number.isFinite(parsed.getTime()))return due;
+ return new Intl.DateTimeFormat('pl-PL',{dateStyle:'medium',timeZone:'UTC'}).format(parsed);
+}
+function planName(id){
+ return plan[id].duty?catalog.tasks[id].duty:catalog.tasks[id].title;
+}
+function planTaskList(ids){
+ return ids.map(id=>{
+  const task=catalog.tasks[id],entry=plan[id],chosen=id===planSelected,
+        overdue=!entry.done&&entry.due&&entry.due<currentDay();
+  return `<button class="pm-task-row ${chosen?'is-selected':''}" data-plan-choice="${id}" aria-pressed="${chosen}"><span class="pm-task-state ${entry.done?'is-done':''}" aria-label="${entry.done?'Ukończono':'Otwarte'}">${entry.done?'✓':'○'}</span><span><b>${planMapEscape(planName(id))}</b><small class="${overdue?'pm-overdue':''}">${task.minutes} min · ${planMapEscape(displayDue(entry.due))}${overdue?' · Po terminie':''}</small></span><i aria-hidden="true">›</i></button>`;
+ }).join('');
 }
 function taskCard(id){
  const task=catalog.tasks[id],entry=plan[id];
  const outcome=Object.hasOwn(samples,id)?(samples[id]?'Poprawna odpowiedź':'Do powtórzenia'):'Jeszcze nie wykonano';
- return `<article class="card plan-card"><h3>${entry.duty?task.duty:task.title}</h3>${meta(task)}
- ${entry.duty?`<p>${task.action}</p>`:''}
- <p>${task.next_step}</p><b>Jak sprawdzić wynik?</b><p>${task.success}</p>
- <small>Ostatnia próba · ${outcome}</small>
- <label class="date">Termin ćwiczenia<input type="date" data-due="${id}" value="${entry.due||''}"></label>
- <div class="actions">
- <button class="primary" data-toggle="${id}" aria-pressed="${entry.done}">${entry.done?'Ukończono · cofnij':'Oznacz jako ukończone'}</button>
- <button class="secondary" data-remove="${id}">Usuń z planu</button></div></article>`;
+ return `<article class="card plan-card pm-plan-detail" data-plan-task="${id}"><div class="pm-plan-detail-top">
+ <span class="pm-eyebrow">${entry.done?'Ukończone':'Do wykonania'} · ${entry.duty?'Obowiązek do wypróbowania':'Ćwiczenie'}</span>
+ <h3 tabindex="-1">${planMapEscape(planName(id))}</h3>${meta(task)}
+ ${entry.duty?`<p>${planMapEscape(task.action)}</p>`:''}</div>
+ <div class="pm-plan-detail-body"><div class="pm-plan-checkpoint"><b>Co wykonasz</b><p>${planMapEscape(task.next_step)}</p></div>
+ <div class="pm-plan-checkpoint"><b>Jak sprawdzisz wynik?</b><p>${planMapEscape(task.success)}</p></div>
+ <div class="pm-plan-status"><small>Ostatnia próba · ${outcome}</small><label class="date">Termin ćwiczenia<input type="date" data-due="${id}" value="${planMapEscape(entry.due||'')}"></label></div>
+ <div class="pm-actions"><button class="primary" data-toggle="${id}" aria-pressed="${entry.done}">${entry.done?'✓ Ukończono · cofnij':'Oznacz jako ukończone'}</button>
+ <button class="text-btn" data-remove="${id}">Usuń z planu</button></div></div></article>`;
+}
+function planPrintList(ids){
+ return `<div class="pm-print-list"><h2>Wszystkie zadania</h2>${ids.map(id=>{const task=catalog.tasks[id],entry=plan[id];return `<article><h3>${planMapEscape(planName(id))}</h3><p>${entry.done?'Ukończono':'Do wykonania'} · ${task.minutes} min · ${planMapEscape(displayDue(entry.due))}</p>${entry.duty?`<p>${planMapEscape(task.action)}</p>`:''}<p>${planMapEscape(task.next_step)}</p><p><b>Kryterium:</b> ${planMapEscape(task.success)}</p></article>`}).join('')}</div>`;
 }
 function selectView(view){
  const labWorkspace=el('lab-workspace');
@@ -330,7 +382,9 @@ function selectView(view){
  if(view!=='development'&&!developmentWorkspace.hidden&&typeof developmentViewLeft==='function')developmentViewLeft();
  const customWorkspace=el('custom-workspace');
  if(view!=='custom'&&!customWorkspace.hidden&&typeof customViewLeft==='function')customViewLeft();
- const buttons = {map:'map', plan:'plan', assessment:'assessment-tab',practice:'lab',development:'development-tab',custom:'custom-tab'};
+ const careerWorkspace=el('career-workspace');
+ if(view!=='career'&&!careerWorkspace.hidden&&typeof careerViewLeft==='function')careerViewLeft();
+ const buttons = {career:'career-tab',map:'map', plan:'plan', assessment:'assessment-tab',practice:'lab',development:'development-tab',custom:'custom-tab'};
  for(const [key,id] of Object.entries(buttons)){
   el(id).classList.toggle('selected',view===key);
   if(view===key)el(id).setAttribute('aria-current','page');
@@ -343,34 +397,52 @@ function selectView(view){
  labWorkspace.hidden=view!=='practice';
  developmentWorkspace.hidden=view!=='development';
  customWorkspace.hidden=view!=='custom';
+ careerWorkspace.hidden=view!=='career';
 }
-function viewPlan(on){
+function viewPlan(on, focusTask=null){
  selectView(on?'plan':'map');
  el('heading').textContent=on?'Mój plan':'Mapa zadań';
  el('count').textContent=Object.keys(plan).length;
- if(!on)return;
- const ids=Object.keys(plan);
- el('myplan').innerHTML=`<div class="plan-bar"><span id="plan-summary" aria-live="polite"></span>
- <div class="actions">
- <button class="secondary" id="import-plan">Wczytaj plik</button>
+ if(!on){render();return;}
+ const ids=Object.keys(plan), added=ids.filter(id=>!knownPlanIds.has(id));
+ if(ids.includes(focusTask))planSelected=focusTask;
+ else if(added.length)planSelected=added[added.length-1];
+ else if(!ids.includes(planSelected)){
+  const priority=ids.filter(id=>!plan[id].done).sort((a,b)=>(plan[a].due||'9999-12-31').localeCompare(plan[b].due||'9999-12-31'));
+  planSelected=priority[0]||ids[0]||null;
+ }
+ knownPlanIds=new Set(ids);
+ el('myplan').innerHTML=`<div class="pm-plan-top"><div class="pm-plan-stats">
+ <span id="plan-summary" role="status" aria-live="polite">Obliczam podsumowanie…</span><span id="pm-done-progress" aria-hidden="true" hidden><i></i></span></div>
+ <div class="pm-file-tools"><button class="secondary" id="import-plan">Wczytaj plik</button>
  <button class="secondary" id="export-plan">Pobierz plik</button>
- <button class="secondary" data-open-custom>Własne zadania</button>
- ${ids.length?'<button class="secondary" id="print">Drukuj / PDF</button>':''}</div></div>
- <p class="custom-plan-note">Własne zadania mają oddzielną tablicę i własny plik kopii; nie są częścią tego planu ani historii prób.</p>
+ ${ids.length?'<button class="secondary" id="print">Drukuj / PDF</button>':''}<button class="text-btn" data-open-custom>Własne zadania ›</button></div></div>
+ <p class="custom-plan-note">Własne zadania: osobna tablica i osobny plik kopii.</p>
  <p id="next-task" hidden></p>
- ${ids.length?ids.map(taskCard).join(''):
- '<div class="empty"><h2>Wybierz pierwsze ćwiczenie</h2><p>Otwórz „Dlaczego?” przy zadaniu, aby dodać je do planu.</p><button class="primary" id="back">Zobacz zadania</button></div>'}`;
+ ${ids.length?`<div class="pm-plan-main"><div class="pm-plan-list"><div class="pm-rail-heading"><h2>Moje ćwiczenia</h2><span>${ids.length}</span></div>
+ <div id="pm-plan-task-list">${planTaskList(ids)}</div><button class="text-btn pm-add-more" id="back">+ Znajdź następne zadanie</button></div>
+ ${taskCard(planSelected)}</div>${planPrintList(ids)}`:
+ '<div class="pm-empty pm-plan-empty"><div><h2>Zacznij od jednego zadania</h2><p>Wybierz ćwiczenie z mapy albo zapisz propozycję z Pracowni. Tutaj ustalisz termin i sprawdzisz postęp.</p></div><button class="primary" id="back">Zobacz zadania →</button></div>'}`;
  renderHistory(el('myplan'));
  el('import-plan').onclick=()=>el('import-file').click();
  el('export-plan').onclick=exportPlan;
  if(el('print'))el('print').onclick=()=>window.print();
  if(el('back'))el('back').onclick=()=>viewPlan(false);
- if(ids.length)updatePlanSummary();
+ el('myplan').querySelectorAll('[data-plan-choice]').forEach(btn=>btn.onclick=()=>{viewPlan(true,btn.dataset.planChoice);el('myplan').querySelector('[data-plan-choice="'+btn.dataset.planChoice+'"]').focus()});
+ updatePlanSummary();
 }
 el('myplan').addEventListener('change',e=>{
  const id=e.target.dataset.due;
- if(!id)return;
+ if(!id||!Object.hasOwn(plan,id))return;
  plan[id].due=e.target.value||null;
+ // Keep focus on the active date field while reflecting the deadline in the list and print.
+ const list=el('pm-plan-task-list');
+ const old=list?.querySelector('[data-plan-choice="'+id+'"]');
+ if(old){
+  const replacement=document.createElement('template');replacement.innerHTML=planTaskList([id]);const btn=replacement.content.firstElementChild;
+  btn.onclick=()=>{viewPlan(true,id);el('myplan').querySelector('[data-plan-choice="'+id+'"]').focus()};old.replaceWith(btn);
+ }
+ const print=el('myplan').querySelector('.pm-print-list');if(print)print.outerHTML=planPrintList(Object.keys(plan));
  updatePlanSummary();
 });
 function exportPlan(){
@@ -410,7 +482,7 @@ el('import-file').onchange=async e=>{
   if(ticket!==importSequence)return;
   const restored=await api('plan/restore',core);
   if(ticket!==importSequence)return;
-  profile=restored.profile;plan=restored.entries;samples=restored.samples;
+  profile=restored.profile;plan=restored.entries;samples=restored.samples;knownPlanIds=new Set();planSelected=null;
   assessmentAnswers=restored.assessment||{behavior:{},samples:{}};currentStep=-1;reportSequence++;
   newAttempt();historyAttempts=archive.attempts;activeAttemptId=archive.active_attempt_id;
   el('assessment').replaceChildren();el('body').replaceChildren();
@@ -421,11 +493,11 @@ el('import-file').onchange=async e=>{
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;
  const d=btn.dataset;
- if(d.test)exercise(items.find(t=>t.id===d.test));
- if(d.explain)explain(items.find(t=>t.id===d.explain));
- if(d.add){plan[d.add]??={done:false,due:null};dialog.close();viewPlan(true)}
- if(d.toggle){plan[d.toggle].done=!plan[d.toggle].done;viewPlan(true)}
- if(d.remove){delete plan[d.remove];viewPlan(true)}
+ if(d.test&&items.some(t=>t.id===d.test))exercise(items.find(t=>t.id===d.test));
+ if(d.explain&&items.some(t=>t.id===d.explain))explain(items.find(t=>t.id===d.explain));
+ if(d.add&&Object.hasOwn(catalog.tasks,d.add)){plan[d.add]??={done:false,due:null};dialog.close();viewPlan(true,d.add);el('myplan').querySelector('.plan-card h3')?.focus()}
+ if(d.toggle&&Object.hasOwn(plan,d.toggle)){plan[d.toggle].done=!plan[d.toggle].done;viewPlan(true,d.toggle);el('myplan').querySelector('[data-toggle]')?.focus()}
+ if(d.remove&&Object.hasOwn(plan,d.remove)){delete plan[d.remove];viewPlan(true);(el('myplan').querySelector('.plan-card h3')||el('back'))?.focus()}
 });
 el('help').onclick=()=>openModal(`<div class="eyebrow">Metoda</div><h2>Jak powstają rekomendacje?</h2>
 <p>Najpierw wybierasz branżę, czas i możliwość pracy na miejscu. Ocena korzysta z wyników prób pracy, a przy podobnych wynikach z preferencji, celu i zainteresowań. Mapa zadań działa również przed wykonaniem oceny i korzysta z ustawień profilu.</p>
@@ -445,11 +517,12 @@ function reset(){
  if(typeof clearPractice==='function')clearPractice();
  if(typeof clearDevelopment==='function')clearDevelopment();
  if(typeof clearCustom==='function')clearCustom();
+ if(typeof clearCareer==='function')clearCareer();
  importSequence++;reportSequence++;historyAttempts=[];newAttempt();
  el('assessment').replaceChildren();el('myplan').replaceChildren();el('body').replaceChildren();
  profile=emptyProfile();
- plan={};samples={};assessmentAnswers={behavior:{},samples:{}};currentStep=-1;expanded=false;el('notice').hidden=true;showProfile();viewPlan(false);edit();
- el('fields').classList.remove('compact');el('edit').textContent='Pokaż zadania';el('edit').setAttribute('aria-expanded','true');
+ plan={};samples={};knownPlanIds=new Set();planSelected=null;mapSelected=null;mapFilterOpen=false;assessmentAnswers={behavior:{},samples:{}};currentStep=-1;expanded=false;el('notice').hidden=true;showProfile();viewPlan(false);edit();
+ mapFilterOpen=false;
 }
 document.addEventListener('DOMContentLoaded',()=>{
  api('catalog').then(data=>{

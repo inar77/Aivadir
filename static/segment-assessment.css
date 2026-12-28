@@ -1,0 +1,218 @@
+/* Guided workbench companion: neutral reading surface, uncomputed input data,
+   native answer controls, and a compact inspectable evidence sheet.
+   Scoped to active question/report; the studio dashboard is untouched. */
+body:has(#assessment:not([hidden]) .assessment-segment){background:#f4f4f0;color:#263d4b}
+#work:has(#assessment:not([hidden]) .assessment-segment) .pagehead{margin:11px 0 10px}
+#work:has(#assessment:not([hidden]) .assessment-segment) #kicker{display:none}
+#work:has(#assessment:not([hidden]) .assessment-segment) #heading{font-size:clamp(24px,2.1vw,30px);letter-spacing:-.035em;font-weight:720}
+.assessment-segment{
+ --guide-paper:#fafaf7;--guide-bg:#f4f4f0;--guide-ink:#263d4b;--guide-muted:#53656c;
+ --guide-line:#ccd3d1;--guide-strong:#aab8bc;--guide-copper:#a64827;
+ color:var(--guide-ink);font-size:15px;line-height:1.55
+}
+.assessment-segment *, .assessment-segment *::before,.assessment-segment *::after{min-width:0}
+#assessment .assessment-segment :is(button,input,select,summary):focus-visible{outline:2px solid var(--guide-copper);outline-offset:3px}
+#assessment .assessment-segment .primary{background:#263f4c;color:#fff;border:1px solid #263f4c;border-radius:4px;padding:11px 15px;font-size:15px;min-height:44px;font-weight:680;line-height:1.3}
+#assessment .assessment-segment .primary:hover:not(:disabled){background:#1b2e38;border-color:#1b2e38}
+#assessment .assessment-segment .primary:disabled{background:#dce1dc;border-color:#ccd3d1;color:#59676b;cursor:not-allowed;opacity:1}
+#assessment .assessment-segment .secondary{background:var(--guide-paper);color:var(--guide-ink);border:1px solid var(--guide-strong);border-radius:4px;padding:10px 12px;min-height:44px;font-size:14px;line-height:1.3}
+#assessment .assessment-segment .secondary:hover:not(:disabled){background:#edf0ed;border-color:#7c9298}
+#assessment .assessment-segment :is(.text-btn,.early-report){color:#365563;font-size:14px;line-height:1.3;min-height:44px}
+#assessment .assessment-segment .eyebrow,.assessment-small-cap{color:#53656c;font-size:12px;letter-spacing:.045em;font-weight:650;text-transform:uppercase;line-height:1.3;margin:0}
+#assessment .assessment-segment :is(h2,h3,h4){color:var(--guide-ink)}
+#assessment .assessment-panel.assessment-segment{max-width:none;background:var(--guide-paper);padding:clamp(16px,2.5vw,32px);border:1px solid var(--guide-strong);border-radius:5px;overflow:visible}
+#assessment .assessment-segment h2{font-size:clamp(24px,2.2vw,33px);letter-spacing:-.034em;font-weight:720;line-height:1.18}
+.assessment-segment .assessment-progress{margin:0 0 20px;padding:0 0 13px;border-color:var(--guide-line)}
+.assessment-segment .assessment-progress span{color:var(--guide-muted);font-size:14px;line-height:1.2}
+.assessment-segment progress{width:min(30%,200px);height:5px;border-radius:0;background:#d6dcd8}
+.assessment-segment progress::-webkit-progress-bar{background:#d6dcd8}
+.assessment-segment progress::-webkit-progress-value{background:var(--guide-copper)}
+.assessment-segment progress::-moz-progress-bar{background:var(--guide-copper)}
+.assessment-segment .question-lead,.assessment-segment .report-intro p{max-width:76ch;color:var(--guide-muted);font-size:15px;line-height:1.55;margin:7px 0 0}
+.assessment-question-head{margin-bottom:20px}
+.assessment-question-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);border-top:1px solid var(--guide-line);border-bottom:1px solid var(--guide-line);align-items:start}
+.assessment-data{padding:18px 22px 18px 0;align-self:stretch;border-right:1px solid var(--guide-line)}
+.assessment-data-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.assessment-data-head h3{margin:0;font-size:15px;font-weight:700;line-height:1.3}
+.assessment-data-head span{font-size:12px;color:var(--guide-muted)}
+.assessment-segment .sample-scroll{margin:0;max-width:100%;overflow:auto}
+.assessment-segment .sample-scroll table{border:0;border-collapse:collapse;min-width:0;width:100%;font-size:15px;table-layout:auto;background:transparent}
+.assessment-segment .sample-scroll :is(th,td){color:var(--guide-ink);padding:12px 9px;text-align:left;border-bottom:1px solid var(--guide-line);background:transparent;overflow-wrap:anywhere;line-height:1.4;vertical-align:middle}
+.assessment-segment .sample-scroll thead th{background:#e8ebe6;color:#41565c;font-size:12px;font-weight:680;letter-spacing:0;border-bottom:1px solid var(--guide-strong)}
+.assessment-segment .sample-scroll tbody th{font-weight:650}
+.assessment-segment .sample-scroll tbody td{font-variant-numeric:tabular-nums}
+.assessment-raw-track{display:block;width:100%;height:4px;margin-top:8px;background:#dce1dc;border-radius:0;}
+.assessment-raw-track i{height:100%;display:block;background:#597b87}
+.assessment-segment .assessment-options{padding:15px 0 18px 22px;margin:0;gap:8px;align-content:start}
+.assessment-segment .assessment-options legend{font-size:15px;font-weight:700;color:var(--guide-ink);padding:0 4px 0 0}
+#assessment .assessment-segment .assessment-option{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:11px;min-height:48px;color:var(--guide-ink);padding:12px 13px;background:var(--guide-paper);border:1px solid var(--guide-line);border-radius:4px;font-size:15px;line-height:1.42;font-weight:550;margin:0;cursor:pointer}
+#assessment .assessment-segment .assessment-option:hover{background:#edf0eb;border-color:#9caca9}
+#assessment .assessment-segment .assessment-option:has(input:checked){background:#efe8e0;border-color:var(--guide-copper);box-shadow:inset 3px 0 0 var(--guide-copper)}
+#assessment .assessment-segment .assessment-option input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--guide-copper);flex:none}
+.assessment-self-context{padding:18px 22px 18px 0;border-right:1px solid var(--guide-line);align-self:stretch}
+.assessment-self-context p:not(.assessment-small-cap){font-size:16px;max-width:38ch;color:var(--guide-ink);margin:9px 0}
+.assessment-self-context>span{display:inline-block;font-size:13px;font-weight:600;color:var(--guide-muted);padding-top:10px;border-top:1px solid var(--guide-line)}
+.assessment-segment .assessment-fields{max-width:850px;margin:0;border-block:1px solid var(--guide-line);padding:6px 0 16px}
+.assessment-segment .assessment-fields .field-pair{gap:16px;align-items:end;padding:9px 0}
+.assessment-segment .assessment-fields label,.assessment-segment .assessment-fields legend{font-size:15px;color:var(--guide-ink)}
+.assessment-segment .assessment-fields :is(select,input){color:var(--guide-ink);background:var(--guide-paper);font-size:15px;border-color:var(--guide-strong)}
+.assessment-segment .assessment-fields select{min-height:44px;border-radius:4px}
+.assessment-segment .assessment-fields .chips button{font-size:14px;min-height:40px;color:var(--guide-ink);background:var(--guide-paper);border:1px solid var(--guide-line);border-radius:4px}
+.assessment-segment .assessment-fields .chips button[aria-pressed=true]{color:#803820;background:#efe8e0;border-color:var(--guide-copper)}
+.assessment-segment .style-preferences{margin:13px 0 0;padding:13px 0 0;border-color:var(--guide-line)}
+.assessment-segment .question-actions{margin-top:19px;gap:8px 12px}
+#assessment .report-sheet.assessment-segment{max-width:none;background:var(--guide-paper);padding:clamp(16px,2.4vw,30px);border:1px solid var(--guide-strong);border-radius:5px;overflow:visible}
+.assessment-segment .report-intro{gap:16px;align-items:center}
+.assessment-segment .folio{font-size:12px;color:var(--guide-muted)}
+.assessment-segment .folio i{background:var(--guide-copper)}
+.assessment-segment .coverage-stamp{background:none;border:0;border-left:1px solid var(--guide-line);border-radius:0;padding:2px 0 2px 22px;display:grid;gap:4px;color:var(--guide-ink);width:auto;min-width:142px}
+.assessment-segment .coverage-stamp b{font-size:clamp(28px,3vw,42px)}
+.assessment-segment .coverage-stamp small{color:var(--guide-muted);font-size:13px}
+.assessment-result-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--guide-line);margin-top:17px}
+.assessment-result-counts>div{display:flex;align-items:center;gap:9px 14px;padding:12px 15px 12px 0}
+.assessment-result-counts>div+div{padding-left:20px;border-left:1px solid var(--guide-line)}
+.assessment-result-counts strong{font-size:27px;font-weight:720;letter-spacing:-.035em;font-variant-numeric:tabular-nums;line-height:1}
+.assessment-result-counts span{font-size:13px;color:var(--guide-muted);display:flex;gap:7px;align-items:center;line-height:1.3}
+.assessment-segment .report-controls{gap:8px 10px;margin-top:13px}
+.assessment-segment .evidence-head{border-bottom:1px solid var(--guide-strong);padding-bottom:10px;margin:25px 0 0;align-items:center}
+.assessment-segment .evidence-head h3{margin:0;font-size:20px;font-weight:720;letter-spacing:-.025em}
+.assessment-segment .evidence-head span{font-size:13px;color:var(--guide-muted);font-weight:500}
+.assessment-evidence-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch;border-bottom:1px solid var(--guide-strong)}
+.assessment-segment .evidence-rows{display:block;min-width:0;border-right:1px solid var(--guide-line);margin:0;padding:0}
+.assessment-segment .evidence-row{display:block;border:0;border-bottom:1px solid var(--guide-line);border-radius:0;background:none;margin:0;padding:0}
+.assessment-segment .evidence-row:last-child{border-bottom:0}
+.assessment-segment .report-skill-choice{display:grid;width:100%;gap:8px;grid-template-columns:minmax(0,1fr) auto 10px;align-items:center;min-height:64px;border:0;text-align:left;padding:10px 12px 10px 10px;background:none;color:var(--guide-ink);border-radius:0;line-height:1.3}
+.assessment-segment .report-skill-choice:hover{background:#edf0eb}
+.assessment-segment .report-skill-choice[aria-pressed=true]{background:#efe8e0;box-shadow:inset 3px 0 0 var(--guide-copper);color:#803820}
+.assessment-segment .report-skill-label{font-size:15px;font-weight:670;overflow-wrap:anywhere}
+.assessment-segment .report-skill-arrow{font-size:23px;font-weight:500;color:var(--guide-muted)}
+.assessment-segment .evidence-mark{display:grid;gap:5px;justify-items:end}
+.assessment-segment .evidence-mark small{font-size:12px;color:var(--guide-muted);white-space:normal;text-align:right}
+.assessment-segment .sample-marks{display:inline-flex;gap:4px;line-height:1}
+.assessment-segment :is(.sample-marks i,.marks-legend i,.assessment-result-counts i){display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid #9aaca7;color:#364f58;background:#edf0eb;border-radius:1px;font:700 12px/1 Arial,sans-serif;flex:none}
+.assessment-segment :is(.sample-marks i,.marks-legend i,.assessment-result-counts i).correct{background:#d9ebe4;border-color:#5b857d;color:#205d4b}
+.assessment-segment :is(.sample-marks i,.marks-legend i,.assessment-result-counts i).reviewed{background:#f6e4d9;border-color:#a95a34;color:#8e3d1f}
+.report-skill-detail{padding:19px 0 18px 22px;min-width:0}
+.report-skill-heading{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.report-skill-heading h4{font-size:21px;font-weight:700;margin:5px 0 0;letter-spacing:-.025em;line-height:1.2}
+.report-skill-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--guide-line);margin-top:15px}
+.report-skill-stats>div{display:grid;gap:4px;padding:11px 8px 11px 0}
+.report-skill-stats>div+div{padding-left:12px;border-left:1px solid var(--guide-line)}
+.report-skill-stats b{font-size:25px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.report-skill-stats span{font-size:12px;color:var(--guide-muted);line-height:1.35}
+.report-skill-summary{font-size:15px;color:var(--guide-ink);margin:12px 0}
+.assessment-segment .self-note{display:grid;gap:4px;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--guide-line);color:var(--guide-muted);font-size:15px;line-height:1.4}
+.assessment-segment .self-note b{font-size:12px;font-weight:700;margin:0;color:var(--guide-muted)}
+.assessment-segment .report-skill-start{margin-top:15px}
+.assessment-segment .marks-legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:var(--guide-muted);margin:10px 0}
+.assessment-segment .marks-legend span{display:inline-flex;align-items:center;gap:5px}
+.assessment-segment .assessment-review{border-top:1px solid var(--guide-line);margin-top:17px;padding:13px 0 0;color:var(--guide-ink)}
+.assessment-segment :is(.assessment-review,.assessment-review-explanation,.other-duties,.duty-card details) summary{color:#365563;cursor:pointer;font-size:15px;font-weight:650}
+.assessment-segment .assessment-review ol{margin:13px 0 0;padding-left:23px}
+.assessment-segment .assessment-review li{border-bottom:1px solid var(--guide-line);padding:10px 0}
+.assessment-segment .assessment-review li:last-child{border-bottom:0}
+.assessment-segment .assessment-review li small{font-size:14px;color:var(--guide-muted);margin-top:3px;display:block}
+.assessment-segment .assessment-review-explanation{border:0;margin:6px 0 0;padding:0}
+.assessment-segment .assessment-review-explanation summary{font-size:13px;font-weight:600}
+.assessment-segment .assessment-review-explanation p{font-size:15px;margin:6px 0;color:var(--guide-ink)}
+.assessment-segment.assessment-next{margin:20px 0 0}
+.assessment-segment.assessment-next h2{font-size:clamp(22px,1.9vw,27px);margin:4px 0 3px}
+.assessment-segment.assessment-next>p{font-size:15px;color:var(--guide-muted);margin:0}
+.assessment-segment .duty-card{background:var(--guide-paper);border:1px solid var(--guide-strong);border-radius:4px;padding:18px;margin:12px 0 0}
+.assessment-segment .duty-card h3{font-size:21px;line-height:1.25;font-weight:700;margin:5px 0;letter-spacing:-.025em}
+.assessment-segment .duty-summary p,.assessment-segment .duty-card details{font-size:15px;color:var(--guide-muted);margin:0}
+.assessment-segment .duty-card details{margin:13px 0 0;padding-top:12px;border-top:1px solid var(--guide-line)}
+.assessment-segment .duty-card .duty-time{color:var(--guide-ink)}
+.assessment-segment .save-message{font-size:13px;color:var(--guide-muted)}
+@media(max-width:850px){
+ .assessment-question-body{grid-template-columns:1fr}
+ .assessment-data,.assessment-self-context{padding:14px 0 16px;border-right:0;border-bottom:1px solid var(--guide-line)}
+ .assessment-segment .assessment-options{padding:13px 0 15px}
+ .assessment-evidence-layout{grid-template-columns:1fr}
+ .assessment-segment .evidence-rows{border-right:0}
+ .report-skill-detail{border-top:1px solid var(--guide-strong);padding:16px 0}
+ .assessment-segment .report-skill-choice{min-height:58px}
+ .assessment-segment .assessment-fields .field-pair{gap:9px}
+}
+@media(max-width:520px){
+ #assessment .assessment-panel.assessment-segment,#assessment .report-sheet.assessment-segment{padding:15px}
+ .assessment-question-head{margin-bottom:14px}
+ .assessment-segment .assessment-progress{margin-bottom:15px}
+ .assessment-segment .question-lead,.assessment-segment .report-intro p{font-size:15px}
+ .assessment-segment .sample-scroll :is(td,th){padding:9px 6px;font-size:13px}
+ .assessment-segment .sample-scroll thead th{font-size:12px}
+ .assessment-segment .assessment-options legend,.assessment-segment .assessment-options .assessment-option{font-size:15px}
+ .assessment-segment .assessment-fields .field-pair{grid-template-columns:minmax(0,1fr);gap:10px}
+ .assessment-segment .question-actions{gap:8px}
+ .assessment-segment .early-report{margin-left:0}
+ .assessment-segment .report-intro{grid-template-columns:1fr;gap:10px}
+ .assessment-segment .coverage-stamp{border-left:0;border-top:1px solid var(--guide-line);padding:10px 0 0;width:100%;display:flex;align-items:baseline;gap:7px;min-width:0}
+ .assessment-segment .coverage-stamp small{width:auto}
+ .assessment-result-counts{margin-top:11px}
+ .assessment-result-counts>div{display:grid;align-content:start;gap:7px;padding:10px 5px 10px 0}
+ .assessment-result-counts>div+div{padding-left:10px}
+ .assessment-result-counts span{font-size:12px;gap:4px;align-items:flex-start}
+ .assessment-result-counts strong{font-size:24px}
+ .assessment-segment .report-controls .primary{width:100%}
+ .assessment-segment .report-controls .secondary{flex:1}
+ .assessment-segment .evidence-head{margin:18px 0 0}
+ .assessment-segment .report-skill-choice{padding:10px 6px 10px 9px;grid-template-columns:minmax(0,1fr) minmax(90px,auto) 9px;gap:6px}
+ .assessment-segment .report-skill-label{font-size:14px}
+ .assessment-segment .evidence-mark small{font-size:11px}
+ .assessment-segment .sample-marks{gap:3px}
+ .assessment-segment .report-skill-stats>div+div{padding-left:9px}
+ .assessment-segment .duty-card{padding:14px}
+}
+@media print{
+ .assessment-segment .report-skill-choice[aria-pressed=true]{background:white;color:black}
+ .assessment-segment .report-skill-start{display:none}
+}
+/* Keep the actual next voluntary task in the report's working area, rather
+   than requiring a separate card below the report and review. */
+.assessment-segment .report-next-pane{border-top:1px solid var(--guide-line);grid-column:1/-1;padding:16px 0 14px;margin:0}
+.assessment-segment .report-next-pane>.eyebrow{font-size:12px}
+#assessment .assessment-segment .report-next-pane>h2{font-size:21px;line-height:1.2;margin:5px 0;font-weight:720}
+.assessment-segment .report-next-pane>p{font-size:14px;color:var(--guide-muted);margin:0}
+.assessment-segment .report-next-pane .duty-card{background:transparent;padding:12px 0 0;border:0;border-top:1px solid var(--guide-line);border-radius:0;margin:13px 0 0}
+.assessment-segment .report-next-pane .duty-card .duty-summary{display:block}
+.assessment-segment .report-next-pane .duty-card .duty-time{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;text-align:left;white-space:normal;margin-top:8px;font-size:13px}
+.assessment-segment .report-next-pane .duty-card h3{font-size:19px;margin:7px 0 4px;line-height:1.22}
+.assessment-segment .report-next-pane .duty-card .duty-summary p{font-size:14px}
+.assessment-segment .report-next-pane .duty-card details{padding:9px 0 0;margin-top:10px}
+.assessment-segment .report-next-pane .add-duty{margin-top:11px}
+.assessment-segment .report-next-pane .other-duties{margin:13px 0 0;padding:10px 0 0;border-top:1px solid var(--guide-line)}
+.assessment-segment .report-next-pane .other-duties summary,.assessment-segment .report-next-pane .duty-card details summary{font-size:14px}
+.assessment-segment .assessment-review-explanation:not([open])>summary::after{content:'+'}
+.assessment-segment .assessment-review-explanation[open]>summary::after{content:'−'}
+.assessment-segment .assessment-options{margin-top:18px;padding-top:7px}
+@media(min-width:1200px){
+ .assessment-evidence-layout{grid-template-columns:minmax(0,1.1fr) minmax(0,.91fr) minmax(0,.85fr)}
+ .report-skill-detail{border-right:1px solid var(--guide-line);padding:17px 16px}
+ .assessment-segment .report-next-pane{grid-column:auto;border-top:0;padding:17px 0 14px 17px}
+ .report-skill-heading h4{font-size:20px}
+ .assessment-segment .report-skill-start{width:100%;text-align:left}
+ .assessment-segment .report-next-pane .add-duty{width:100%}
+}
+@media(max-width:850px){
+ .assessment-segment .assessment-options{margin-top:14px;padding-top:5px}
+ .assessment-segment .report-next-pane{grid-column:auto}
+}
+/* A shared scale requires equal physical bar-track widths. */
+.assessment-segment .sample-scroll table.has-raw-scale{table-layout:fixed}
+@media(min-width:601px) and (max-width:850px){
+ .assessment-evidence-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .assessment-segment .evidence-rows{border-right:1px solid var(--guide-line)}
+ .report-skill-detail{border-top:0;padding:16px 0 16px 15px}
+ .assessment-segment .report-next-pane{grid-column:1/-1}
+}
+@media(max-width:520px){
+ .assessment-segment .report-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .assessment-segment .report-controls .primary{grid-column:1/-1}
+ .assessment-segment .report-controls .secondary{width:100%;white-space:normal;overflow-wrap:normal;min-height:44px}
+ .assessment-segment .report-controls .text-btn{overflow-wrap:normal}
+ .assessment-segment .report-controls [data-save-message]:not(.sr-only){grid-column:1/-1}
+ .assessment-result-counts span{overflow-wrap:normal}
+ .assessment-result-counts span i{display:none!important}
+ .assessment-segment .sample-scroll :is(td,th){font-size:14px}
+ .assessment-segment .sample-scroll thead th{font-size:12px}
+}

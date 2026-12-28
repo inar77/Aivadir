@@ -63,6 +63,9 @@ def run_browser(browser,url,w,folder):
     def tab(expect_match=True):
         data=action(page.locator('#custom-tab').click,expect_match);expect(workspace).to_be_visible();return data
     def row(id): return workspace.locator(f'.custom-task[data-custom-id="{id}"]')
+    def options(id):
+        menu=row(id).locator('.custom-row-operations')
+        if menu.get_attribute('open') is None: menu.locator('summary').first.click()
     def verify(data,board):
         assert data['version']=='custom.v1';assert len(data['matches'])==len(board['tasks'])
         expect(workspace.locator('.custom-task')).to_have_count(len(board['tasks']))
@@ -113,10 +116,10 @@ def run_browser(browser,url,w,folder):
         if '<img' not in a[0]:capture('editor')
         data=action(page.locator('#custom-save').click);expect(page.locator('#custom-dialog')).to_be_hidden();return data
     def edit(id,fn):
-        row(id).locator('[data-custom-edit]').click();expect(page.locator('#custom-dialog')).to_be_visible();fn()
+        options(id);row(id).locator('[data-custom-edit]').click();expect(page.locator('#custom-dialog')).to_be_visible();fn()
         data=action(page.locator('#custom-save').click);expect(page.locator('#custom-dialog')).to_be_hidden();return data
     def status(id,s):
-        return action(lambda:row(id).locator('[data-custom-status]').select_option(s))
+        options(id);return action(lambda:row(id).locator('[data-custom-status]').select_option(s))
     def import_board(board):
         with tempfile.TemporaryDirectory() as tmp:
             f=Path(tmp)/'custom-synthetic.json';f.write_text(json.dumps(board),encoding='utf-8')
@@ -183,7 +186,7 @@ def run_browser(browser,url,w,folder):
         board=export_board();verify(data,board);assert next(t for t in board['tasks'] if t['id']==id)['title']=='Kontrola wymiarów – własne ćwiczenie'
         capture('board-strength')
         expect(page.locator('#custom-method')).to_be_visible();page.locator('#custom-method summary').click();expect(page.locator('#custom-method-note')).to_be_visible();expect(page.locator('#custom-method-note')).to_have_text(data['note']);page.locator('#custom-method summary').click()
-        row(id).locator('.custom-why summary').press('Enter');expect(row(id).locator('.custom-why p').first).to_be_visible()
+        options(id);row(id).locator('.custom-why summary').press('Enter');expect(row(id).locator('.custom-why p').first).to_be_visible()
         row(id).locator('.custom-task-details summary').click();expect(row(id).locator('.custom-task-details p').nth(1)).to_contain_text('Tabela obejmuje 12 części.');expect(row(id).locator('.custom-task-details p').nth(1)).to_be_visible()
         capture('board-explanation');assert export_board()==board
         initial=deepcopy(board)
@@ -252,7 +255,7 @@ def run_browser(browser,url,w,folder):
         assert len(dialogs)==before_dialogs;assert export_core()==base
         tab();assert export_board()==literal_board
         # Delete, then restore exact copy and reenter via logo; no duplicate tasks or global mutation.
-        tab();action(row(other).locator('[data-custom-delete]').click);after_delete=export_board()
+        tab();options(other);action(row(other).locator('[data-custom-delete]').click);after_delete=export_board()
         assert {t['id'] for t in after_delete['tasks']}=={id}
         r=import_board(literal_board);assert r.status==200;expect(workspace.locator('.custom-task')).to_have_count(2)
         assert export_board()==literal_board

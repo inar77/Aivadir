@@ -169,8 +169,31 @@ def run_browser(browser,url,w,folder):
         assert chosen['category']=='strength' and chosen['correct']==chosen['total']==chosen['attempted']==4
         assert result['focus_id']=='quality' and result['attempted']==4
         capture('strength-development')
+        # Guided path reveals one exact server step at a time; the complete
+        # instruction remains available. Local browsing cannot save or refetch.
+        posted = len(posts)
+        expect(workspace.locator('#development-stage-prev')).to_be_disabled()
         for step,record in zip(result['path'],workspace.locator('#development-path .development-step').all(),strict=True):
-            record.locator('summary').click();expect(record.get_by_text(step['success'],exact=True)).to_be_visible()
+            record.locator('[data-development-stage]').click()
+            panel=workspace.locator('#development-stage-panel')
+            expect(panel).to_have_attribute('data-number',str(step['number']))
+            expect(panel).to_have_attribute('data-task-id',step['task_id'])
+            expect(panel.locator('.development-stage-action')).to_have_text(step['action'])
+            expect(panel.locator('.development-stage-success')).to_have_text(step['success'])
+            expect(record.locator('[data-development-stage]')).to_have_attribute('aria-selected','true')
+        expect(workspace.locator('#development-stage-next')).to_be_disabled()
+        workspace.locator('[data-development-stage="3"]').focus();page.keyboard.press('Home')
+        expect(workspace.locator('#development-stage-panel')).to_have_attribute('data-number','1')
+        workspace.locator('#development-stage-next').click()
+        expect(workspace.locator('#development-stage-panel')).to_have_attribute('data-number','2')
+        workspace.locator('#development-stage-prev').click()
+        expect(workspace.locator('#development-stage-panel')).to_have_attribute('data-number','1')
+        workspace.locator('#development-all-stages summary').click()
+        for step,record in zip(result['path'],workspace.locator('#development-all-stages .development-full-step').all(),strict=True):
+            expect(record.locator('.development-full-action')).to_have_text(step['action'])
+            expect(record.locator('.development-full-success')).to_have_text(step['success'])
+            expect(record.locator('.development-full-success')).to_be_visible()
+        assert len(posts)==posted,'stage viewing unexpectedly called the API'
         capture('strength-with-success')
         assert export()==base,'preview changed active assessment/plan/history'
         result,_=from_home()

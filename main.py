@@ -14,6 +14,7 @@ from assessment_catalog import DUTIES
 from catalog import BY_ID, STYLE, TOPICS, GOALS, SKILLS, SECTORS
 from engine import Profile, suggest
 from development import DevelopmentReport, IneligibleFocus, evaluate_development
+from career_exploration import CareerExplorationReport, explore_careers
 from custom_tasks import CustomBoard, CustomMatchRequest, CustomMatchReport, match_custom_tasks
 from planner import IsoDay, Journal, summarize
 from practice_lab import (EXERCISES, PracticeAnswer, PracticeCatalog, PracticePrompt, PracticeFeedback,
@@ -93,6 +94,13 @@ def development(request: AssessmentRequest,
         # Never echo an arbitrary query value, including an unknown task ID.
         raise HTTPException(422, detail=[{"loc": ["query"], "type": "validation_error",
                                          "msg": "Wybrane zadanie nie jest dostępne."}]) from None
+
+
+@app.post("/api/career-exploration", response_model=CareerExplorationReport, tags=["Mój rozwój"],
+          summary="Przykłady kierunków pracy i powiązanych ćwiczeń", responses=WRITE_ERRORS)
+def career_exploration(request: AssessmentRequest):
+    """Pozwala samodzielnie poznać wszystkie kierunki, bez oceny przydatności do zawodu."""
+    return explore_careers(request.profile, request.answers)
 
 
 @app.post("/api/custom/match", response_model=CustomMatchReport, tags=["Moje zadania"],

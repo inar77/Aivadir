@@ -114,8 +114,8 @@ def run_browser(browser,url,w,folder):
         page.locator('#custom-skill').select_option(primary);page.locator('#custom-secondary-1').select_option(second);page.locator('#custom-minutes').fill(str(minutes));page.locator('#custom-onsite').set_checked(onsite)
         return page.locator('#custom-save')
     try:
-        page.goto(url,wait_until='networkidle');expect(page.locator('.work-intro')).to_be_visible()
-        capture('assessment',['.work-copy h2','.work-copy p','.hero-tag','.intro-stats span','.work-copy .primary','.work-copy .secondary','.work-copy .text-btn','.atlas-head p','.atlas-row b','.atlas-row small','.atlas-meta','.bank-note span'])
+        page.goto(url,wait_until='networkidle');expect(page.locator('#workspace-dashboard.studio')).to_be_visible()
+        capture('assessment',['.studio-map-header h2','.studio-map-header p','.studio-node-label b','.studio-node-count small','.studio-inspector-kicker','#studio-detail-title','#studio-evidence .primary','#workspace-recommendation h4','#workspace-recommendation p','#workspace-plan h4','#workspace-history p'])
         # Keyboard navigation focus decoration, not merely active styling.
         page.locator('nav .brand').focus();page.keyboard.press('Tab');expect(page.locator('#development-tab')).to_be_focused()
         focused=contrast('#development-tab');assert focused['focusVisible'] and 'none' not in focused['outline'],focused
@@ -130,7 +130,9 @@ def run_browser(browser,url,w,folder):
         page.locator('[data-assign]:visible').first.click();expect(page.locator('#myplan .plan-card')).to_be_visible();expect(page.locator('#history-section details')).to_have_count(1)
         capture('plan',['.plan-card h3','.plan-card p','.plan-card b','.plan-card small','.plan-card .date','.plan-card input','.plan-card .primary','.plan-card .secondary','#plan-summary','#history-section h2','#history-section p','#history-section summary','#export-plan'])
         tab('map','#results .hero');capture('map',['#profile h2','#profile label','#profile select','#profile small','#results h2','#results .copy p','#results .primary','#results .secondary','.reason b','.reason','.badge','.meta'])
-        tab('lab','#practice-focus');select_exercise('diagnosis-delay');expect(page.locator('#practice-data-table tbody tr')).to_have_count(3)
+        tab('lab','#practice-focus');select_exercise('diagnosis-delay')
+        if not page.locator('#practice-data-table').is_visible():page.locator('[data-practice-view="table"]').click()
+        expect(page.locator('#practice-data-table tbody tr')).to_have_count(3)
         capture('lab',['#practice-focus','.practice-context p','.practice-side-note','[data-practice-id]','.practice-data th','.practice-data td','.practice-variant-label','#practice-variant','.practice-option span','.practice-local-label'])
         body=ctx.request.get(url+'/api/practice/diagnosis-delay?variant=0').json();reference=ctx.request.post(url+'/api/practice/diagnosis-delay/check',data={'variant':0,'choice':0,'version':body['version']}).json();good=reference['correct_choice']
         page.locator('[data-practice-view="diagram"]').click();expect(page.locator('#practice-data-diagram')).to_be_visible()
@@ -150,7 +152,7 @@ def run_browser(browser,url,w,folder):
         save.click();expect(page.locator('.custom-task[data-category]')).to_have_count(1)
         save=create('Próba stanowiskowa','diagnosis',minutes=90,onsite=True);save.click();expect(page.locator('.custom-task[data-category]')).to_have_count(2)
         capture('custom',['.custom-summary-copy h2','.custom-summary-copy p','#custom-create','#custom-refresh','#custom-export','.custom-column-head h2','.custom-task h3','.custom-primary-skill','.custom-task-meta','.custom-category','.custom-eligible--yes','.custom-eligible--no','.custom-next','.custom-match-blockers li','.custom-evidence b','.custom-evidence small','.custom-why summary','.custom-task-details summary','.custom-card-actions select','.custom-delete','.custom-match-status'])
-        planned=page.locator('.custom-task[data-eligible=true] [data-custom-status]').first;planned.select_option('planned');expect(page.locator('.custom-task[data-category]')).to_have_count(2);expect(page.locator('.custom-task[data-status=planned]')).to_have_count(1)
+        row=page.locator('.custom-task[data-eligible=true]').first;row.locator('.custom-row-operations summary').first.click();row.locator('[data-custom-status]').select_option('planned');expect(page.locator('.custom-task[data-category]')).to_have_count(2);expect(page.locator('.custom-task[data-status=planned]')).to_have_count(1)
         capture('custom-planned',['.custom-column-planned h2','.custom-column-planned .custom-task h3','.custom-column-planned .custom-category','.custom-column-planned .custom-evidence small','.custom-eligible--no','.custom-delete'])
         assert not errors,errors;assert not foreign,foreign;assert not bad,bad
         print(f'{w}px: {len(result)} actual views, selected/focus states, feedback correct/review/error, dialog, artwork and cards; no overflow/errors/foreign requests',flush=True)

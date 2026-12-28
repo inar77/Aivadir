@@ -59,7 +59,7 @@ def run_browser(browser,url,w,folder):
         expect(page.locator('#practice-focus')).to_have_text(item['title'])
     def select_variant(i):
         page.locator('#practice-variant').select_option(str(i));expect(page.locator('#practice-variant')).to_have_value(str(i))
-    diagram_skills={'diagnosis','precision','planning','systems'}
+    diagram_skills={'diagnosis','precision','planning','systems','handover'}
     def data_view(item,body,choice=None,capture=False):
         table=page.locator('#practice-data-table')
         if item['skill'] not in diagram_skills:
@@ -68,7 +68,9 @@ def run_browser(browser,url,w,folder):
         diagram=page.locator('#practice-data-diagram')
         to_diagram=page.locator('[data-practice-view="diagram"]')
         to_table=page.locator('[data-practice-view="table"]')
-        expect(table).to_be_visible();expect(diagram).to_be_hidden()
+        if capture:
+            expect(diagram).to_be_visible();expect(table).to_be_hidden() # default on newly loaded variant
+        to_table.click();expect(table).to_be_visible();expect(diagram).to_be_hidden()
         rows=table.locator('tbody tr')
         assert [r.locator('td').all_text_contents() for r in rows.all()]==body['rows']
         to_diagram.click();expect(diagram).to_be_visible();expect(table).to_be_hidden()
@@ -78,8 +80,12 @@ def run_browser(browser,url,w,folder):
         # Visible source labels/units and numbers are an aid, not the answer key.
         text=diagram.inner_text()
         assert len(text.strip())>10,(item['id'],body['variant'])
-        names=diagram.locator('.source-row-name b').all_text_contents()
-        assert names==[row[0] for row in body['rows']],(names,body['rows'])
+        if item['skill']=='handover':
+            cards=diagram.locator('.handover-record')
+            assert [r.locator('[data-field]').all_text_contents() for r in cards.all()]==body['rows']
+        else:
+            names=diagram.locator('.source-row-name b').all_text_contents()
+            assert names==[row[0] for row in body['rows']],(names,body['rows'])
         if item['skill']=='planning':
             clock=lambda t:int(t[:2])*60+int(t[3:])
             ranges=[(clock(row[1]),clock(row[2])) for row in body['rows']]
@@ -89,7 +95,7 @@ def run_browser(browser,url,w,folder):
                 assert abs(left-(start-lo)/(hi-lo)*100)<.01
                 assert abs(width-(stop-start)/(hi-lo)*100)<.01
             assert all(row[1] in text and row[2] in text for row in body['rows'])
-        else:
+        elif item['skill']!='handover':
             indexes={'diagnosis':[1,2,3],'precision':[2,3],'systems':[1,2]}[item['skill']]
             values=[int(row[i]) for row in body['rows'] for i in indexes];maximum=max(1,*values)
             assert diagram.locator('.source-track b').all_text_contents()==list(map(str,values))
@@ -108,6 +114,14 @@ def run_browser(browser,url,w,folder):
         correct=reference['correct_choice'];choice=(correct+1)%len(body['choices']) if wrong else correct
         # Wait until this challenge's content has actually loaded before interacting.
         expect(page.get_by_text(body['question'],exact=True)).to_be_visible()
+        full=page.locator('details.lab-full-context')
+        if full.count():
+            expect(full.locator('p')).to_be_hidden()
+            full.locator('summary').click();expect(full.locator('p')).to_be_visible()
+            expect(full.locator('p')).to_have_text(body['scenario'])
+            full.locator('summary').click();expect(full.locator('p')).to_be_hidden()
+        else:
+            expect(page.locator('.practice-context > p')).to_have_text(body['scenario'])
         choice_input=page.locator(f'input[name=practice-choice][value="{choice}"]')
         expect(choice_input).to_be_visible();choice_input.check()
         data_view(item,body,choice_input,capture=i==0 and wrong)

@@ -29,7 +29,7 @@ function questionFocus(){
 }
 function showAssessment(){
  selectView('assessment');
- el('heading').textContent='Pracownia kompetencji';
+ el('heading').textContent='Pracownia';
  if(!questionBank){
   const ticket=++reportSequence;
   assessment.innerHTML='<p role="status">Wczytuję próbki pracy…</p>';
@@ -48,36 +48,8 @@ function showAssessment(){
 
 function showAssessmentIntro(focus=false){
  ++reportSequence;
- const skills=Object.entries(questionBank.capabilities), n=Object.keys(questionBank.samples).length;
- const active=Object.keys(assessmentAnswers.behavior).length||Object.keys(assessmentAnswers.samples).length;
- const sample=questionBank.samples.limits, plate=sample&&inspectionPlate(sample);
- assessment.innerHTML=`
- <article class="work-intro workspace-hero">
- <div class="work-copy"><span class="hero-tag">Rozwój kompetencji</span>
- <h2 tabindex="-1" data-focus>Wybierz następny krok</h2>
- <p>Zadania, plan i wyniki prób w jednym miejscu.</p>
- <div class="actions"><button class="primary" data-open-development>Znajdź kierunek rozwoju <span aria-hidden="true">→</span></button><button class="secondary" data-assessment="begin">${active?'Kontynuuj ćwiczenia':'Rozpocznij ćwiczenia'} <span aria-hidden="true">→</span></button>
- <button class="text-btn" data-assessment="${active?'report':'example'}">${active?'Mój wynik':'Przykładowy wynik'}</button></div>
- 
- </div><div class="hero-scene art"><span class="scene-caption">Stanowisko przykładowe · analiza procesu</span>${scene('line')}</div>
- </article>
- ${workspaceMarkup()}
- <section class="atlas workspace-atlas" aria-labelledby="atlas-title"><div class="atlas-head"><div><h2 id="atlas-title">Mapa wykonanych prób</h2>
- <p>Wybierz obszar, aby kontynuować. Znaczniki pokazują odpowiedzi, nie ich trafność.</p></div><div class="atlas-tools"><span class="atlas-total intro-stats"><b>${countAnswered(assessmentAnswers.samples)} / ${n}</b> wykonano</span><button class="secondary atlas-lab" data-open-lab>Laboratorium praktyczne <span aria-hidden="true">${jumpArrow}</span></button></div></div>
- <div class="atlas-rows">${skills.map(([id,cap])=>{
-  const items=skillSamples(id);
-  const done=items.filter(([sid])=>Number.isInteger(assessmentAnswers.samples[sid])).length;
-  return `<button class="atlas-row" data-track="${esc(id)}" data-answered="${done}" data-total="${items.length}"><span class="module-art">${capabilityArt(id)}</span>
-  <span class="atlas-text"><b>${esc(cap.label)}</b><small>${esc(introTitles[id] || cap.behavior)}</small>
-  <span class="module-progress"><span class="module-marks" aria-hidden="true">${items.map((_,i)=>`<i class="${i<done?'done':''}"></i>`).join('')}</span>
-  <span class="atlas-meta">${done}/${items.length} wykonano</span></span></span><span class="atlas-arrow" aria-hidden="true">${jumpArrow}</span></button>`;
- }).join('')}</div></section>
- ${plate ? `<figure class="specimen"><figcaption class="specimen-copy"><div class="plate-head"><span>Próba na początek</span><span class="plate-no">QC / 01</span></div>
- <h3>Kontrola wymiaru</h3><p>Wymagany wymiar: <b>${esc(plate.spec)}</b></p>
- <div class="specimen-caption"><div><strong>${esc(sample.question)}</strong><small>${esc(plate.caption)}</small></div>
- <button class="primary plate-button" data-quick="limits" aria-label="Otwórz próbę: kontrola wymiaru">Spróbuj <span aria-hidden="true">${jumpArrow}</span></button></div></figcaption>
- <div class="specimen-drawing">${plate.art}</div></figure>` : ''}
- <div class="bank-note"><span class="info-mark" aria-hidden="true">i</span><span>Samoopis opisuje Twój sposób pracy. Wyniki dotyczą tylko wykonanych prób; pominięte zadania nie obniżają wyniku.</span></div>`;
+ el('heading').textContent='Dopasuj zadania do swoich mocnych stron';
+ assessment.innerHTML=workspaceMarkup();
  workspaceMount();
  if(focus)questionFocus();
 }
@@ -103,27 +75,42 @@ function bindAssessmentPreferences(){
  el('assessment-onsite').onchange=e=>{profile.onsite=e.target.checked;};
  catalog.style.forEach((_,i)=>el('assessment-style-'+i).onchange=e=>{profile.style[i]=e.target.value==='none'?null:Number(e.target.value);});
 }
-function sampleTable(s){
- return `<div class="sample-scroll"><table><caption class="sr-only">Dane do zadania</caption><thead><tr>${s.columns.map(v=>`<th scope="col">${esc(v)}</th>`).join('')}</tr></thead>
- <tbody>${s.rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+// A common zero-origin scale is used only for comparable, raw input values.
+// No derived difference, ratio, threshold, dependency order or answer key here.
+const assessmentBarColumns={cycle:[1,2],batch:[1,2],stock:[1],flow:[1],power:[1],buffer_backlog:[2,3],grid_intervals:[2,3]};
+function rawNumber(value){
+ const match=String(value).match(/^(\d+(?:[.,]\d+)?)(?:\s.*)?$/);
+ return match?Number(match[1].replace(',','.')):NaN;
+}
+function sampleTable(s,id){
+ const columns=assessmentBarColumns[id]||[];
+ const inputs=columns.flatMap(column=>s.rows.map(row=>rawNumber(row[column])));
+ const max=inputs.length&&inputs.every(Number.isFinite)?Math.max(...inputs):0;
+ const rawBars=max>0?columns:[];
+ return `<div class="assessment-data"><div class="assessment-data-head"><h3>Dane do zadania</h3>${rawBars.length?'<span>Wspólna skala wartości od zera</span>':''}</div>
+ <div class="sample-scroll"><table class="${rawBars.length?'has-raw-scale':''}"><caption class="sr-only">Dane do zadania</caption><thead><tr>${s.columns.map(v=>`<th scope="col">${esc(v)}</th>`).join('')}</tr></thead>
+ <tbody>${s.rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<th scope="row">${esc(v)}</th>`:`<td class="${rawBars.includes(i)?'assessment-raw-cell':''}"><span>${esc(v)}</span>${rawBars.includes(i)?`<span class="assessment-raw-track" aria-hidden="true"><i style="width:${rawNumber(v)*100/max}%"></i></span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
 function questionContent(step){
- if(step.type==='settings')return `<div class="eyebrow">Ustawienia ćwiczeń</div><h2 data-focus tabindex="-1">Jak chcesz ćwiczyć?</h2>
- <p class="question-lead">Wybierz warunki, które są dla Ciebie wygodne. Nie ocenimy tych odpowiedzi.</p><div class="assessment-fields">${preferenceFields()}</div>`;
+ if(step.type==='settings')return `<div class="assessment-question-head"><div class="eyebrow">Ustawienia ćwiczeń</div><h2 data-focus tabindex="-1">Jak chcesz ćwiczyć?</h2>
+ <p class="question-lead">Wybierz wygodne warunki. Te odpowiedzi nie są oceniane.</p></div><div class="assessment-fields">${preferenceFields()}</div>`;
  const b=step.type==='behavior', s=questionBank.samples[step.id], c=questionBank.capabilities[b?step.id:s.skill], options=b?questionBank.behavior_options:s.choices;
  const selected=assessmentAnswers[step.type][step.id];
- return `<div class="eyebrow">${b?'Samoopis':'Próba pracy'} <span aria-hidden="true">/</span> ${esc(c.label)}</div>
+ return `<div class="assessment-question-head"><div class="eyebrow">${b?'Samoopis':'Próba pracy'} <span aria-hidden="true">/</span> ${esc(c.label)}</div>
  <h2 data-focus tabindex="-1">${esc(b?c.question:s.question)}</h2>
- <p class="question-lead">${esc(b?c.behavior:s.prompt)}</p>${b?'':sampleTable(s)}
+ <p class="question-lead">${esc(b?c.behavior:s.prompt)}</p></div>
+ <div class="assessment-question-body ${b?'is-self-description':''}">
+ ${b?`<aside class="assessment-self-context"><p class="assessment-small-cap">Twoja deklaracja</p><p>Wybierz opis, który najlepiej oddaje Twój sposób pracy. Możesz pominąć.</p><span>Nie jest to wynik próby.</span></aside>`:sampleTable(s,step.id)}
  <fieldset class="assessment-options"><legend>${b?'Jak zwykle wykonujesz tę czynność?':'Wybierz odpowiedź'}</legend>
- ${options.map((opt,i)=>`<label class="assessment-option"><input name="answer" type="radio" value="${i}" ${selected===i?'checked':''}><span>${esc(opt)}</span></label>`).join('')}
- </fieldset>`;
+ ${options.map((opt,i)=>`<label class="assessment-option"><input name="answer" type="radio" value="${i}" ${selected===i?'checked':''}><span class="assessment-option-copy">${esc(opt)}</span></label>`).join('')}
+ </fieldset></div>`;
 }
 function showAssessmentQuestion(){
+ el('heading').textContent='Sprawdź się w praktyce';
  ++reportSequence;
  const steps=assessmentSteps(),step=steps[currentStep];if(!step)return;
  const answered=step.type==='settings'||Number.isInteger(assessmentAnswers[step.type][step.id]);
- assessment.innerHTML=`<article class="assessment-panel question-work">
+ assessment.innerHTML=`<article class="assessment-panel question-work assessment-segment question-sheet" data-step-type="${step.type}">
  <div class="assessment-progress"><span>${routeSkill?'Wybrany obszar':'Cała ścieżka'} <span aria-hidden="true">/</span> Krok ${currentStep+1} z ${steps.length}</span>
  <progress aria-label="Pozycja na ścieżce" max="${steps.length}" value="${currentStep+1}"></progress></div>
  ${questionContent(step)}<div class="question-actions">
@@ -144,17 +131,35 @@ function exampleAnswers(){
  const samples={cycle:0,batch:1,limits:0,units:0,order:1,stock:0,owner:0,instruction:2,flow:2,power:0};
  return {behavior:Object.fromEntries(Object.entries(behavior).filter(([id])=>id in questionBank.capabilities)),samples:Object.fromEntries(Object.entries(samples).filter(([id])=>id in questionBank.samples))};
 }
-function skillCard(s){
+function assessmentMarks(correct,attempted,total){
+ return `<span class="sample-marks" aria-hidden="true">${Array.from({length:total},(_,i)=>`<i class="${i<correct?'correct':i<attempted?'reviewed':''}">${i<correct?'✓':i<attempted?'×':'·'}</i>`).join('')}</span>`;
+}
+function skillCard(s,active){
  const total=s.total??skillSamples(s.id).length;
- const attempted=s.attempted, correct=s.correct;
+ return `<li class="evidence-row"><button type="button" class="report-skill-choice" data-report-skill="${esc(s.id)}" aria-pressed="${s.id===active}" aria-controls="report-skill-detail">
+ <span class="report-skill-label">${esc(s.label)}</span>
+ <span class="evidence-mark">${assessmentMarks(s.correct,s.attempted,total)}<small>${s.attempted? `${s.correct}/${s.attempted} trafnych`:'Brak prób'} <span aria-hidden="true">·</span> ${s.attempted}/${total} wykonano</small></span>
+ <span class="report-skill-arrow" aria-hidden="true">›</span></button></li>`;
+}
+function skillDetail(s){
+ const total=s.total??skillSamples(s.id).length;
  const self=Number.isInteger(s.behavior)?questionBank.behavior_options[s.behavior]:'Nie podano';
- let status='Jeszcze bez prób';
- if(attempted)status=correct===attempted?'Wszystkie udzielone odpowiedzi trafne':correct?'Część odpowiedzi trafna':'Warto wrócić do rozwiązania';
- return `<li class="evidence-row">
- <div><h4>${esc(s.label)}</h4><small>${esc(s.support_label || status)}</small></div>
- <div class="evidence-mark"><span class="sample-marks" aria-hidden="true">${Array.from({length:total},(_,i)=>`<i class="${i<correct?'correct':i<attempted?'reviewed':''}"></i>`).join('')}</span>
- <small>${attempted? `Trafne: ${correct} z ${attempted} odpowiedzi`:'Brak danych'} · Wykonano ${attempted}/${total}</small></div>
- <div class="self-note"><b>Samoopis</b> ${esc(self)}</div></li>`;
+ const attempted=s.attempted,correct=s.correct;
+ const summary=!attempted?'Brak odpowiedzi nie oznacza braku umiejętności.':correct===attempted?'Wszystkie udzielone odpowiedzi są trafne.':correct?'Część odpowiedzi jest trafna.':'Warto wrócić do rozwiązania.';
+ return `<div class="report-skill-heading"><div><p class="assessment-small-cap">Wybrany obszar</p><h4>${esc(s.label)}</h4></div>${assessmentMarks(correct,attempted,total)}</div>
+ <div class="report-skill-stats"><div><b>${correct}</b><span>Trafne</span></div><div><b>${attempted-correct}</b><span>Do przećwiczenia</span></div><div><b>${total-attempted}</b><span>Bez odpowiedzi</span></div></div>
+ <p class="report-skill-summary">${esc(summary)}</p>
+ <div class="self-note"><b>Samoopis · osobna deklaracja</b><span>${esc(self)}</span></div>
+ <button class="secondary report-skill-start" data-track="${esc(s.id)}">Ćwicz ten obszar <span aria-hidden="true">→</span></button>`;
+}
+function mountSkillDetail(rows){
+ const buttons=assessment.querySelectorAll('[data-report-skill]'),detail=el('report-skill-detail');
+ buttons.forEach(button=>button.addEventListener('click',()=>{
+  const selected=rows.find(row=>row.id===button.dataset.reportSkill);if(!selected)return;
+  buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  detail.innerHTML=skillDetail(selected);
+  if(matchMedia("(max-width: 850px)").matches&&detail.getBoundingClientRect().top>innerHeight-90)detail.scrollIntoView({block:"start"});
+ }));
 }
 function dutyCard(d,example){
  const kind=({sample:'Na podstawie próby',practice:'Do przećwiczenia',explore:'Do odkrycia'})[d.basis] || (d.primary_supported?'Na podstawie próby':'Do odkrycia');
@@ -166,6 +171,7 @@ function dutyCard(d,example){
  ${example?'':`<button class="secondary add-duty" data-assign="${esc(d.id)}">${Object.hasOwn(plan,d.id)?'Zobacz w planie':'+ Dodaj do mojego planu'}</button>`}</article>`;
 }
 async function showAssessmentReport(example=false){
+ el('heading').textContent=example?'Przykładowy wynik':'Twój wynik';
  currentStep=-1;
  const ticket=++reportSequence;
  assessment.innerHTML='<p class="loading-note" role="status">Przygotowuję podsumowanie odpowiedzi…</p>';
@@ -176,22 +182,28 @@ async function showAssessmentReport(example=false){
   const order=Object.keys(questionBank.capabilities);
   const rows=report.skills.slice().sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
   const selfCount=rows.filter(s=>Number.isInteger(s.behavior)).length;
+  const correct=rows.reduce((n,row)=>n+row.correct,0);
+  const focusSkill=rows.find(row=>row.attempted)||rows[0];
   const selection=attempted?report.duties:[];
   const receipt=!example&&attempted?historyApi()?.prepare?.(report,{example:false}):null;
   const history=receipt?`<button class="secondary" data-action-save ${receipt.alreadySaved?'disabled':''}>${receipt.alreadySaved?'Zapisano w historii':receipt.earlierSnapshot?'Zapisz aktualne podsumowanie':'Zapisz tę próbę w historii'}</button><span class="sr-only" data-save-message role="status"></span>`:'';
-  assessment.innerHTML=`<section class="report-sheet"><div class="report-intro"><div><div class="folio"><i aria-hidden="true"></i> ${example?'Raport przykładowy':'Twój raport'}</div>
+  const nextSection=`<section class="duty-section assessment-next report-next-pane"><div class="eyebrow">Twój kolejny krok</div><h2>Ćwiczenia do wyboru</h2>
+  ${selection.length?`<p>Ty wybierasz zadanie do planu.</p>${dutyCard(selection[0],example)}
+  ${selection.length>1?`<details class="other-duties"><summary>Inne propozycje (${selection.length-1})</summary>${selection.slice(1).map(d=>dutyCard(d,example)).join('')}</details>`:''}`:`<p>${attempted?'Brak zadań w wybranych warunkach. Możesz zmienić ustawienia lub zajrzeć do mapy zadań.':'Najpierw wykonaj próbę, żeby otrzymać propozycję opartą na Twojej odpowiedzi. Mapę zadań możesz przejrzeć w każdej chwili.'}</p>`}</section>`;
+
+  assessment.innerHTML=`<section class="report-sheet assessment-segment report-segment"><div class="report-intro"><div><div class="folio"><i aria-hidden="true"></i> ${example?'Raport przykładowy':'Twój raport'}</div>
   <h2 data-focus tabindex="-1">${attempted?'Co pokazały próby?':'Nie ma jeszcze wyników prób.'}</h2>
-  <p>${attempted?'Wynik wykonanych ćwiczeń. Sprawdź rozwiązania i wybierz kolejny krok. Nie jest to ocena osobowości.':'Samoopis nie zastępuje próby. Brak odpowiedzi nie oznacza braku umiejętności. Możesz wykonać jedno zadanie na początek.'}</p>
+  <p>${attempted?'Wynik wykonanych ćwiczeń, nie ocena osobowości.':'Brak odpowiedzi nie oznacza braku umiejętności. Samoopis nie zastępuje próby.'}</p>
   </div><div class="coverage-stamp"><b>${esc(attempted)} <span>/ ${esc(total)}</span></b><small>wykonane próby</small></div></div>
+  <div class="assessment-result-counts" aria-label="Wynik prób"><div><strong>${correct}</strong><span><i class="correct" aria-hidden="true">✓</i> Trafne odpowiedzi</span></div><div><strong>${attempted-correct}</strong><span><i class="reviewed" aria-hidden="true">×</i> Do przećwiczenia</span></div><div><strong>${total-attempted}</strong><span><i aria-hidden="true">·</i> Bez odpowiedzi</span></div></div>
   <div class="report-controls"><button class="primary" data-open-development>Kierunek rozwoju <span aria-hidden="true">→</span></button>${example?`<button class="secondary" data-assessment="begin">${countAnswered(assessmentAnswers.samples)||countAnswered(assessmentAnswers.behavior)?'Wróć do mojej próby':'Rozpocznij własną próbę'}</button>`:`<button class="secondary" data-assessment="begin">${attempted===total?'Przejrzyj odpowiedzi':'Wróć do ćwiczeń'}</button>${history}
   <button class="text-btn" data-assessment="revise">Zmień odpowiedzi</button><button class="text-btn" data-assessment="new">Nowa próba</button>`}</div>
   <div class="evidence-head"><h3>Próby i samoopis</h3><span>Udzielone samoopisy: ${selfCount}/${order.length}</span></div>
-  <ul class="evidence-rows">${rows.map(skillCard).join('')}</ul>
-  <div class="marks-legend" aria-label="Legenda znaczników"><span><i class="correct" aria-hidden="true"></i> Trafna odpowiedź</span><span><i class="reviewed" aria-hidden="true"></i> Do przećwiczenia</span><span><i aria-hidden="true"></i> Brak próby</span></div>
-  ${report.review.length?`<details class="assessment-review"><summary>Sprawdź rozwiązania prób (${report.review.length})</summary><ol>${report.review.map(item=>`<li><b>${esc(item.question)}</b><small>${item.correct?'Trafna odpowiedź':'Do przećwiczenia'}: ${esc(item.choice)}</small><p>${esc(item.explanation)}</p></li>`).join('')}</ol></details>`:''}</section>
-  <section class="duty-section"><div class="eyebrow">Twój kolejny krok</div><h2>Ćwiczenia do wyboru</h2>
-  ${selection.length?`<p>To propozycje, nie przydział. Ty decydujesz, czy dodać zadanie do swojego planu.</p>${dutyCard(selection[0],example)}
-  ${selection.length>1?`<details class="other-duties"><summary>Inne propozycje (${selection.length-1})</summary>${selection.slice(1).map(d=>dutyCard(d,example)).join('')}</details>`:''}`:`<p>${attempted?'Brak zadań w wybranych warunkach. Możesz zmienić ustawienia lub zajrzeć do mapy zadań.':'Najpierw wykonaj próbę, żeby otrzymać propozycję opartą na Twojej odpowiedzi. Mapę zadań możesz przejrzeć w każdej chwili.'}</p>`}</section>`;
+  <div class="assessment-evidence-layout"><ul class="evidence-rows" aria-label="Obszary prób">${rows.map(s=>skillCard(s,focusSkill?.id)).join('')}</ul>
+  <section id="report-skill-detail" class="report-skill-detail" aria-live="polite">${focusSkill?skillDetail(focusSkill):''}</section>${nextSection}</div>
+  <div class="marks-legend" aria-label="Legenda znaczników"><span><i class="correct" aria-hidden="true">✓</i> Trafna odpowiedź</span><span><i class="reviewed" aria-hidden="true">×</i> Do przećwiczenia</span><span><i aria-hidden="true">·</i> Brak próby</span></div>
+  ${report.review.length?`<details class="assessment-review"><summary>Sprawdź rozwiązania prób (${report.review.length})</summary><ol>${report.review.map(item=>`<li><b>${esc(item.question)}</b><small>${item.correct?'Trafna odpowiedź':'Do przećwiczenia'}: ${esc(item.choice)}</small><details class="assessment-review-explanation"><summary>Dlaczego?</summary><p>${esc(item.explanation)}</p></details></li>`).join('')}</ol></details>`:''}</section>`;
+  mountSkillDetail(rows);
   if(receipt){
    const b=assessment.querySelector('[data-action-save]'), status=assessment.querySelector('[data-save-message]');
    b.onclick=()=>{const r=receipt.save();status.className='save-message';status.textContent=r.message;if(r.ok||r.status==='duplicate'){b.disabled=true;b.textContent='Zapisano w historii';}};
@@ -212,7 +224,7 @@ assessment.addEventListener('click',e=>{
  if(!b||b.disabled||!questionBank)return;
  const {assign,assessmentTopic:topic,track,quick}=b.dataset;
  if(topic){profile.topics=profile.topics.includes(topic)?profile.topics.filter(k=>k!==topic):[...profile.topics,topic];b.setAttribute('aria-pressed',String(profile.topics.includes(topic)));return;}
- if(assign){plan[assign]??={done:false,due:null};plan[assign].duty=true;viewPlan(true);el('heading').setAttribute('tabindex','-1');el('heading').focus();return;}
+ if(assign){plan[assign]??={done:false,due:null};plan[assign].duty=true;viewPlan(true,assign);el('heading').setAttribute('tabindex','-1');el('heading').focus();return;}
  if(track||quick){
   const skill=track||questionBank.samples[quick]?.skill;if(!Object.hasOwn(questionBank.capabilities,skill))return;
   ensurePersonal();routeSkill=skill;
@@ -248,6 +260,6 @@ document.querySelector('.brand').addEventListener('click',event=>{
  event.preventDefault();
  currentStep=-1;
  selectView('assessment');
- el('heading').textContent='Pracownia kompetencji';
+ el('heading').textContent='Pracownia';
  if(questionBank)showAssessmentIntro(true);else showAssessment();
 });
